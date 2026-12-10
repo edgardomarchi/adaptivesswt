@@ -1,14 +1,43 @@
 import timeit
 from multiprocessing import cpu_count
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+import pywt
 
-from adaptivesswt import adaptive_sswt
+import adaptivesswt
+from adaptivesswt import adaptive_sswt, getBackend
 from adaptivesswt.configuration import Configuration
 from adaptivesswt.sswt import sswt
 from adaptivesswt.utils import signal_utils as generator
 
+
+def test_cwt(maxSignalTime: float = 20, n_steps:int = 10) -> tuple[np.ndarray, np.ndarray]:
+    fs = 2000
+    maxSignalTimes = np.linspace(
+        maxSignalTime / n_steps, maxSignalTime, n_steps, endpoint=True
+    )
+    cwt_times = np.zeros_like(maxSignalTimes)
+    scales = np.linspace(10, fs, 32)
+    wav = 'cmor1-1.5'
+
+    passes = 10
+
+    for i, stopSignalTime in enumerate(maxSignalTimes):
+        stopTime = stopSignalTime
+        fs = 2000
+        signalLen = int(stopTime * fs)
+        t, ts = np.linspace(0, stopTime, signalLen, endpoint=False, retstep=True)
+
+        #_, signal = generator.tritone(t, 3, 4, 7)
+        _, signal = generator.quadraticChirp(t, 3, 7)
+        cwt_fix = lambda: pywt.cwt(signal, scales, wav, sampling_period=1/ts, method='fft')
+        cwt_times[i] = timeit.timeit(cwt_fix, number=passes) / passes
+
+        print(f'INFO: Pass {i+1}/{n_steps}')
+
+    return maxSignalTimes, cwt_times
 
 def test_complexity(stopSignalTime: float = 20) -> np.ndarray:
     stopTime = stopSignalTime
@@ -40,8 +69,8 @@ def test_complexity(stopSignalTime: float = 20) -> np.ndarray:
             timeit.timeit(sswt_fix, number=passes) / passes / stopTime / fs
         )
         print(f'Number of processes : {i}')
-        print(f'Average timing normalized over signal length = {timingsProc[i-1]} s/S')
-        print(f'Maximum fs for true-real time {1/timingsProc[i-1]}')
+        print(f'Average timing normalized over signal length = {timingsProc[i-1]:.4E} s/S')
+        print(f'Maximum fs for true-real time {1/timingsProc[i-1]:.4E}')
 
     return timingsProc
 
@@ -68,12 +97,12 @@ def ckeck_complexity_distribution(
         wcf=1,
         wbw=2,
         wavelet_bounds=(-8, 8),
-        threshold=1 / 10,
+        threshold=(1/10),
         plot_filters=False,
     )
-    thrsh = 1 / 5
+    thrsh = (1/5)
 
-    passes = 4
+    passes = 10
 
     for i, stopSignalTime in enumerate(maxSignalTimes):
         stopTime = stopSignalTime
@@ -81,8 +110,8 @@ def ckeck_complexity_distribution(
         signalLen = int(stopTime * fs)
         t, ts = np.linspace(0, stopTime, signalLen, endpoint=False, retstep=True)
 
+        #_, signal = generator.tritone(t, 3, 4, 7)
         _, signal = generator.quadraticChirp(t, 3, 7)
-
         sswt_fix = lambda: sswt(signal, **config.asdict())
         sst_times[i] = timeit.timeit(sswt_fix, number=passes) / passes
 
@@ -93,28 +122,26 @@ def ckeck_complexity_distribution(
 
         print(f'INFO: Pass {i+1}/{n_steps}')
 
-    # Adaptive stage runs maxIters times, menwhile sst runs maxIters+1 times
-    # (e.g. maxIters = 0 runs the non-adaptive algorithm, i.e. sst only):
-    a_times = asst_times / maxIters - sst_times * (maxIters + 1) / maxIters
-    a_times[0] = asst_times[0] / maxIters - sst_times[0] / maxIters
+    # Adaptive stage runs maxIters times, meanwhile sst runs maxIters+1 times
+    if maxIters == 0:
+        a_times = asst_times - sst_times  # It should be zero, but runtimes are not exact
+    else:
+        a_times = (asst_times - sst_times * (maxIters + 1)) / maxIters
 
     return maxSignalTimes, a_times, sst_times, asst_times
 
 
 def main():
-    import matplotlib
 
     plt.rcParams['text.usetex'] = True
-
-    font = {'family': 'normal', 'weight': 'normal', 'size': 10}
-
+    font = {'family': 'normal', 'weight': 'normal', 'size': 12}
     matplotlib.rc('font', **font)
 
     # Uncomment if you have pyqt installed:
     # import matplotlib
     # matplotlib.use('Qt5Agg')
 
-    print("Press 'p' for paralellism test, any other key for timing distribution")
+    print("Press 'p' for paralellism test, 'c' for CWT timing, any other key for timing for different 'maxIters'")
     sel = input()
 
     if sel == 'p':
@@ -127,35 +154,64 @@ def main():
             timings.append(test_complexity(len))
             print('--------------------', end='\n')
 
-        plt.figure('Normalized time vs number of processes')
-        plt.gca().set_xlabel('processes')
-        plt.gca().set_ylabel('s/S', loc='top')
+        fig, ax = plt.subplots(1, figsize=(10/2,10/2))
+        # fig.suptitle('Max sampling frequency vs number of processes')
+        fig.tight_layout()
+        ax.set_xlabel(r'\# proc.')
+        ax.set_ylabel(r'$fs_{MAX}\,[Hz]$', loc='top')
         for i in range(numLengths):
             plt.plot(
                 np.arange(cpu_count()) + 1,
-                timings[i],
-                label=f'{signalLengths[i]} s signal',
+                1/timings[i],
+                label=r'$t_{MAX}=$'+f'{signalLengths[i]}s',
             )
         plt.legend()
 
+    elif sel == 'c':
+        fig, ax = plt.subplots(1, figsize=(16/2,9/2))
+        fig.tight_layout()
+        maxSignalTime = 400
+        steps=10
+        s_len, cwt_times = test_cwt(maxSignalTime=maxSignalTime, n_steps=steps)
+        ax.plot(s_len, cwt_times, label=f'CWT')
+
+        s_len, _, sst_times, asst_times = ckeck_complexity_distribution(
+                maxSignalTime=maxSignalTime,
+                n_steps=steps,
+                maxIters=0
+            )
+        ax.plot(s_len, sst_times, label='SST')
+        ax.set_xlabel(r'$t_{MAX}\,[s]$')
+        ax.set_ylabel('Run-time [s]')
+        ax.set_title(f'Backend: {adaptivesswt.getBackend()}')
+
+        ax.legend()
+
+        np.save(f'cwt_times_{getBackend()}.npy', cwt_times)
+        np.save(f'sst_times_{getBackend()}.npy', sst_times)
+        np.save(f'slength_{maxSignalTime}.npy', s_len)
+
     else:
-        s_len, a_times, sst_times, asst_times = ckeck_complexity_distribution(
-            50, maxIters=2
-        )
-        fig, ax = plt.subplots(1, dpi=300)
-        ax.plot(s_len, a_times, 'b', label='Single Adaptive stage')
-        ax.plot(s_len, sst_times, 'b:', label='Single SST')
-        ax.plot(s_len, asst_times, 'b--', label='Full ASST')
+        fig, ax = plt.subplots(1, figsize=(16/2,9/2))
+        fig.tight_layout()
+        maxSignalTime = 400
+        steps=10
+        colors = ['b', 'r', 'g', 'c', 'm', 'y', 'k']
+        for i, maxiters in enumerate([0, 1, 2, 4, 6]):
+            print(f'\nPerforming test for maxIters={maxiters}:')
+            s_len, a_times, sst_times, asst_times = ckeck_complexity_distribution(
+                maxSignalTime=maxSignalTime,
+                n_steps=steps,
+                maxIters=maxiters
+            )
+            ax.plot(s_len, (maxiters + 1)*sst_times, f'{colors[i]}--', label='SST' r'$\times$' f'[(Iter.={maxiters})+1]')
+            ax.plot(s_len, asst_times, colors[i], label=f'ASST (Iter.={maxiters})')
 
-        s_len, a_times, sst_times, asst_times = ckeck_complexity_distribution(
-            50, maxIters=4
-        )
-        ax.plot(s_len, a_times, 'r', label='Single Adaptive stage')
-        ax.plot(s_len, sst_times, 'r:', label='Single SST')
-        ax.plot(s_len, asst_times, 'r--', label='Full ASST')
+        #ax.plot(s_len, a_times, 'b', label='Single Adaptive stage')
 
-        ax.set_xlabel('Signal duration [s]')
-        ax.set_ylabel('Run time [s]')
+        ax.set_xlabel(r'$t_{MAX}\,[s]$')
+        ax.set_ylabel('Run-time [s]')
+        ax.set_title(f'Backend: {adaptivesswt.getBackend()}')
 
         ax.legend()
 

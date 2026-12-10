@@ -1,39 +1,71 @@
-[tool.poetry]
+[project]
 
 name = "adaptivesswt"
-version = "0.3.1"
+version = "0.4.0"
 description = "A package to calculate an Adaptive Synchrosqueezing Transform"
 
 license = "MIT"
 
-authors = ["Edgardo Marchi <emarchi@inti.gob.ar>"]
+authors = [
+    {name="Edgardo Marchi", email="edgardo.marchi@gmail.com"}
+]
 
 readme = "README.md"
-
-homepage = "https://github.com/edgardomarchi/adaptivesswt"
-repository = "https://github.com/edgardomarchi/adaptivesswt"
 
 keywords = ["Synchrosqueezing", "Wavelet", "Transform", "DSP"
 ]
 
-[tool.poetry.dependencies]
+classifiers = [
+    # TODO: update this list to match your application: https://pypi.org/pypi?%3Aaction=list_classifiers
+    "Development Status :: 1 - Planning",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
 
-python = "^3.10"
-pywavelets = "^1.2"
-numpy = "^1"
-numba = ">=0.57"
-click = "*"
-scipy = "*"
-matplotlib = { version = "*", optional = true }
-pandas = { version = "*", optional = true }
-SoundFile = { version = "^0.10.3.post1", optional = true }
+requires-python = ">=3.10,<3.13"
 
-[tool.poetry.extras]
+dependencies = [
+    "pywavelets>=1.7,<1.8",
+    "numpy>=1.26,<2",
+    "numba",
+    "click",
+    "scipy",
+]
+
+[project.urls]
+homepage = "https://github.com/edgardomarchi/adaptivesswt"
+repository = "https://github.com/edgardomarchi/adaptivesswt"
+
+[project.optional-dependencies]
 plot = ["matplotlib"]
-audio = ["SoundFile"]
-tests = ["matplotlib", "pandas"]
+pandas = ["pandas"]
+opencl = ["pyopencl>=2025"]
 
-[tool.poetry.dev-dependencies]
+[tool.poetry.group.plot]
+optional = true
+[tool.poetry.group.plot.dependencies]
+matplotlib = "*"
+
+[tool.poetry.group.pandas]
+optional = true
+[tool.poetry.group.pandas.dependencies]
+pandas = "*"
+
+[tool.poetry.group.opencl]
+optional = true
+[tool.poetry.group.opencl.dependencies]
+pyopencl = "*"
+
+[tool.poetry.group.SoundFile]
+optional = true
+[tool.poetry.group.SoundFile.dependencies]
+SoundFile = "*"
+
+
+[tool.poetry.group.dev.dependencies]
 
 # Formatters
 isort = "^5"   # A Python utility / library to sort imports
@@ -45,7 +77,7 @@ pydocstyle = "*"
 pylint = "^2"
 
 # Testing
-pytest = "^5"
+pytest = ">=8,<9"
 pytest-cov = "*"
 pytest-describe = "*"
 pytest-expecter = "*"
@@ -68,8 +100,8 @@ bump2version = "*"
 cookiecutter = "*"
 
 [tool.poetry.scripts]
+adaptivesswt = "adaptivesswt.cli:cli"
 
-# adaptivesswt = "adaptivesswt.cli:main"
 test_sst = { callable = "adaptivesswt.sswt:main", extras = ["plot"] }
 test_asst = { callable = "adaptivesswt.adaptivesswt:main", extras = ["plot"] }
 check_asst_perf = { callable = "scripts.check_sswt_performance:main", extras = ["plot"] }
