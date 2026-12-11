@@ -185,7 +185,9 @@ def test_sst_concentration_target(wavelet, f0):
 
 # Adaptive SST ################################################################
 
-MODES = [(itl, method) for itl in (False, True) for method in ('proportional', 'threshold')]
+MODES = [
+    (itl, method) for itl in (False, True) for method in ('proportional', 'threshold')
+]
 
 
 def adaptive_summary(wavelet: str, f0: float, itl: bool, method: str):
@@ -193,7 +195,12 @@ def adaptive_summary(wavelet: str, f0: float, itl: bool, method: str):
     largest |argmax frequency - f0| [Hz], argmax bin contains f0 at every
     central instant)."""
     sst, freqs, _, _ = adaptivesswt.adaptive_sswt(
-        tone(f0), maxIters=2, method=method, thrsh=1 / 10, itl=itl, **config(wavelet).asdict()
+        tone(f0),
+        maxIters=2,
+        method=method,
+        thrsh=1 / 10,
+        itl=itl,
+        **config(wavelet).asdict(),
     )
     _, borders = getDeltaAndBorderFreqs(freqs)
     energy = np.abs(sst[:, CENTER]) ** 2
@@ -201,7 +208,12 @@ def adaptive_summary(wavelet: str, f0: float, itl: bool, method: str):
     argmax = np.abs(sst[:, CENTER]).argmax(axis=0)
     error = np.max(np.abs(freqs[argmax] - f0))
     k = bin_of(freqs, f0)
-    return borders[0] < f0 < borders[-1], float(near), float(error), bool(np.all(argmax == k))
+    return (
+        borders[0] < f0 < borders[-1],
+        float(near),
+        float(error),
+        bool(np.all(argmax == k)),
+    )
 
 
 ADAPTIVE_CASES = [(w, f0, itl, m) for w, f0 in CASES for itl, m in MODES]
@@ -215,7 +227,9 @@ ADAPTIVE_NEAR_TOL = 0.999
 ADAPTIVE_ARGMAX_TOL = 0.3  # Hz
 
 
-@pytest.mark.parametrize(('wavelet', 'f0', 'itl', 'method'), ADAPTIVE_CASES, ids=ADAPTIVE_IDS)
+@pytest.mark.parametrize(
+    ('wavelet', 'f0', 'itl', 'method'), ADAPTIVE_CASES, ids=ADAPTIVE_IDS
+)
 def test_adaptive_sswt_tone(wavelet, f0, itl, method):
     inside, near, error, _ = adaptive_summary(wavelet, f0, itl, method)
     assert inside, 'the adapted grid no longer contains the tone'
@@ -225,7 +239,8 @@ def test_adaptive_sswt_tone(wavelet, f0, itl, method):
 
 @pytest.mark.xfail(
     strict=True,
-    reason=PHASE3 + ': the argmax leaves the bin of f0 at the resolution of the adapted grid',
+    reason=PHASE3
+    + ': the argmax leaves the bin of f0 at the resolution of the adapted grid',
 )
 def test_adaptive_sswt_tone_target():
     # Target: in every case and at every central instant, the largest coefficient

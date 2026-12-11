@@ -44,7 +44,6 @@ def get_mse_batched(
     entropies[0] = renyi_entropy(cwt)
     entropies[1] = renyi_entropy(sst)
     if method_fig is not None:
-
         gs_mf = method_fig.add_gridspec(1, 4)
         cwt_ax = method_fig.add_subplot(
             gs_mf[0, 0],
@@ -136,7 +135,6 @@ def get_mse_batched(
 
     ### TODO: This code is assuming two frequency components in the signal. It should be generalized.
     if if_fig is not None:
-
         gs_if = if_fig.add_gridspec(1, 2)
         if_comp_ax = if_fig.add_subplot(
             gs_if[0, 0],
@@ -224,7 +222,7 @@ def main():
         wcf=1,
         wbw=30,
         wavelet_bounds=(-8, 8),
-        threshold=1/4,
+        threshold=1 / 4,
     )
 
     ## Configuration for batched version:
@@ -278,13 +276,13 @@ def main():
     # Translate method string from printable to parameter:
     methd = {'thrs': 'threshold', 'prop': 'proportional'}
 
-    sin_fig_itl = plt.figure('Sine', dpi=300, figsize=(16/2.54, 6/2.54))
+    sin_fig_itl = plt.figure('Sine', dpi=300, figsize=(16 / 2.54, 6 / 2.54))
     sin_mse_fig_itl = plt.figure('MSE - Dual Sine (ITL)', dpi=300)
-    sin_fig_otl = plt.figure('Sine', dpi=300, figsize=(16/2.54, 6/2.54))
+    sin_fig_otl = plt.figure('Sine', dpi=300, figsize=(16 / 2.54, 6 / 2.54))
     sin_mse_fig_otl = plt.figure('MSE - Dual Sine (OTL)', dpi=300)
-    dqc_fig = plt.figure('Dual Quadratic Chirp', dpi=300, figsize=(16/2.54, 6/2.54))
+    dqc_fig = plt.figure('Dual Quadratic Chirp', dpi=300, figsize=(16 / 2.54, 6 / 2.54))
     dqc_mse_fig = plt.figure('MSE - Dual Quadratic Chirp', dpi=300)
-    lc_fig = plt.figure('Linear Chirp', dpi=300, figsize=(16/2.54, 6/2.54))
+    lc_fig = plt.figure('Linear Chirp', dpi=300, figsize=(16 / 2.54, 6 / 2.54))
     lc_mse_fig = plt.figure('MSE - Linear Chirp', dpi=300)
 
     for signal_name, (f, signal) in signals.items():
@@ -395,7 +393,9 @@ def main():
         print(f'MSE: {mseASSTIter[key]}')
         print('----------')
 
-    mseIterFigDQC = plt.figure('MSE vs. Maximum Iterations (Dual Cuadratic Chirp)', dpi=300)
+    mseIterFigDQC = plt.figure(
+        'MSE vs. Maximum Iterations (Dual Cuadratic Chirp)', dpi=300
+    )
     gsDQC = mseIterFigDQC.add_gridspec(1, 2)
     asstAxDQC = plt.subplot(
         gsDQC[0, 0],
@@ -481,13 +481,12 @@ def main():
     for key, mse in mseBASSTIter.items():
         bAsstAx.plot(iters, mse, label=key)
 
-#    asstAx.set_ylim(0, 1.5)
- #   bAsstAx.set_ylim(0, 1.5)
+    #    asstAx.set_ylim(0, 1.5)
+    #   bAsstAx.set_ylim(0, 1.5)
 
     asstAx.legend()
     bAsstAx.legend()
     mseIterFig.savefig(str(parentDir / 'docs/img/mse_vs_iters_lc.pdf'))
-
 
     #################
     ## MSE vs SNR: ##

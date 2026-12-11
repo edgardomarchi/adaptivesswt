@@ -79,8 +79,8 @@ quote-style = "preserve"
 
 [tool.ruff.lint]
 # pyflakes, pycodestyle errors and warnings, and import sorting (replaces isort).
-# Layout rules that the formatter would handle (E1, E2, E3, E5) stay out until
-# the code base is formatted in a change of its own.
+# Layout is enforced by `ruff format --check` in CI instead of the E1, E2, E3
+# and E5 rules.
 select = ["E4", "E7", "E9", "F", "W", "I"]
 
 [tool.ruff.lint.per-file-ignores]

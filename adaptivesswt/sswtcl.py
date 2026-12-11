@@ -8,7 +8,9 @@ try:
     import pyopencl as cl
     import pyopencl.array as cl_array
 except ImportError as e:
-    logger.error('PyOpenCL is not installed. Please install it with "pip install pyopencl"')
+    logger.error(
+        'PyOpenCL is not installed. Please install it with "pip install pyopencl"'
+    )
     raise e
 
 try:
@@ -19,15 +21,17 @@ except cl.LogicError as e:
 
 ctx = cl.Context(
     dev_type=cl.device_type.ALL,
-    properties=[(cl.context_properties.PLATFORM, platforms[0])])
+    properties=[(cl.context_properties.PLATFORM, platforms[0])],
+)
 
 queue = cl.CommandQueue(ctx)
 
 #################################
 # Frequency aggregation program #
 #################################
-_freq_agregate_prg = cl.Program(ctx,
-        """
+_freq_agregate_prg = cl.Program(
+    ctx,
+    """
         #define PYOPENCL_DEFINE_CDOUBLE
         #include <pyopencl-complex.h>
         __kernel void agregate(
@@ -46,13 +50,15 @@ _freq_agregate_prg = cl.Program(ctx,
                 }
             }
         }
-        """)
+        """,
+)
 
 ################################
 # Frequency extraction program #
 ################################
-_freq_extract_prg = cl.Program(ctx,
-        """
+_freq_extract_prg = cl.Program(
+    ctx,
+    """
         #define PYOPENCL_DEFINE_CDOUBLE
         #include <pyopencl-complex.h>
         __kernel void extract(
@@ -69,13 +75,15 @@ _freq_extract_prg = cl.Program(ctx,
                 sst[idx] = tr_matr[idx];
             }
         }
-        """)
+        """,
+)
 
 ############################
 # Time aggregation program #
 ############################
-_time_agregate_prg = cl.Program(ctx,
-        """
+_time_agregate_prg = cl.Program(
+    ctx,
+    """
         #define PYOPENCL_DEFINE_CDOUBLE
         #include <pyopencl-complex.h>
         __kernel void t_agregate(
@@ -94,7 +102,8 @@ _time_agregate_prg = cl.Program(ctx,
                 }
             }
         }
-        """)
+        """,
+)
 
 
 mf = cl.mem_flags
@@ -106,14 +115,25 @@ mf = cl.mem_flags
 try:
     _freq_agregate_prg.build()
 except Exception:
-    logger.error('Error!: %s', _freq_agregate_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG))
+    logger.error(
+        'Error!: %s',
+        _freq_agregate_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG),
+    )
     raise
 
-freq_agregate_knl = _freq_agregate_prg.agregate  # Use this Kernel object for repeated calls
+freq_agregate_knl = (
+    _freq_agregate_prg.agregate
+)  # Use this Kernel object for repeated calls
 
-def _freq_agregate_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
-                      aScale: np.ndarray, wab: np.ndarray, tr_matr: np.ndarray,
-                      sst: np.ndarray) -> np.ndarray:
+
+def _freq_agregate_cl(
+    deltaFreqs: np.ndarray,
+    borderFreqs: np.ndarray,
+    aScale: np.ndarray,
+    wab: np.ndarray,
+    tr_matr: np.ndarray,
+    sst: np.ndarray,
+) -> np.ndarray:
     deltaFreqs_dev = cl_array.to_device(queue, deltaFreqs)
     borderFreqs_dev = cl_array.to_device(queue, borderFreqs)
     aScale_dev = cl_array.to_device(queue, aScale)
@@ -122,14 +142,28 @@ def _freq_agregate_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
     sst_dev = cl_array.to_device(queue, sst)
 
     width_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(sst_dev.shape[1])  # type: ignore  # since shape is a tuple
-        )
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(sst_dev.shape[1]),  # type: ignore  # since shape is a tuple
+    )
     height_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(sst_dev.shape[0])  # type: ignore  # since shape is a tuple
-        )
-    freq_agregate_knl(queue, sst.shape, None, deltaFreqs_dev.data, borderFreqs_dev.data,
-        aScale_dev.data, wab_dev.data, tr_matr_dev.data, sst_dev.data,
-        width_dev, height_dev)
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(sst_dev.shape[0]),  # type: ignore  # since shape is a tuple
+    )
+    freq_agregate_knl(
+        queue,
+        sst.shape,
+        None,
+        deltaFreqs_dev.data,
+        borderFreqs_dev.data,
+        aScale_dev.data,
+        wab_dev.data,
+        tr_matr_dev.data,
+        sst_dev.data,
+        width_dev,
+        height_dev,
+    )
 
     queue.finish()
     sst = sst_dev.get()
@@ -142,13 +176,24 @@ def _freq_agregate_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
 try:
     _freq_extract_prg.build()
 except Exception:
-    logger.error('Error!: %s', _freq_extract_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG))
+    logger.error(
+        'Error!: %s',
+        _freq_extract_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG),
+    )
     raise
-freq_extract_knl = _freq_extract_prg.extract  # Use this Kernel object for repeated calls
+freq_extract_knl = (
+    _freq_extract_prg.extract
+)  # Use this Kernel object for repeated calls
 
-def _freq_extract_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
-                     aScale: np.ndarray, wab: np.ndarray, tr_matr: np.ndarray,
-                     set_tr: np.ndarray) -> np.ndarray:
+
+def _freq_extract_cl(
+    deltaFreqs: np.ndarray,
+    borderFreqs: np.ndarray,
+    aScale: np.ndarray,
+    wab: np.ndarray,
+    tr_matr: np.ndarray,
+    set_tr: np.ndarray,
+) -> np.ndarray:
     deltaFreqs_dev = cl_array.to_device(queue, deltaFreqs)
     borderFreqs_dev = cl_array.to_device(queue, borderFreqs)
     aScale_dev = cl_array.to_device(queue, aScale)
@@ -157,14 +202,28 @@ def _freq_extract_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
     set_dev = cl_array.to_device(queue, set_tr)
 
     width_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(set_dev.shape[1])  # type: ignore  # since shape is a tuple
-        )
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(set_dev.shape[1]),  # type: ignore  # since shape is a tuple
+    )
     height_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(set_dev.shape[0])  # type: ignore  # since shape is a tuple
-        )
-    freq_extract_knl(queue, set_tr.shape, None, deltaFreqs_dev.data, borderFreqs_dev.data,
-        aScale_dev.data, wab_dev.data, tr_matr_dev.data, set_dev.data,
-        width_dev, height_dev)
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(set_dev.shape[0]),  # type: ignore  # since shape is a tuple
+    )
+    freq_extract_knl(
+        queue,
+        set_tr.shape,
+        None,
+        deltaFreqs_dev.data,
+        borderFreqs_dev.data,
+        aScale_dev.data,
+        wab_dev.data,
+        tr_matr_dev.data,
+        set_dev.data,
+        width_dev,
+        height_dev,
+    )
 
     queue.finish()
     set = set_dev.get()
@@ -177,27 +236,46 @@ def _freq_extract_cl(deltaFreqs: np.ndarray, borderFreqs: np.ndarray,
 try:
     _time_agregate_prg.build()
 except Exception:
-    logger.error('Error!: %s', _time_agregate_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG))
+    logger.error(
+        'Error!: %s',
+        _time_agregate_prg.get_build_info(ctx.devices[0], cl.program_build_info.LOG),
+    )
     raise
 
-time_agregate_knl = _time_agregate_prg.t_agregate  # Use this Kernel object for repeated calls
+time_agregate_knl = (
+    _time_agregate_prg.t_agregate
+)  # Use this Kernel object for repeated calls
 
-def _time_agregate_cl(time: np.ndarray, tab: np.ndarray, tr_matr: np.ndarray,
-                      tsst: np.ndarray) -> np.ndarray:
+
+def _time_agregate_cl(
+    time: np.ndarray, tab: np.ndarray, tr_matr: np.ndarray, tsst: np.ndarray
+) -> np.ndarray:
     time_dev = cl_array.to_device(queue, time)
     tab_dev = cl_array.to_device(queue, tab)
     tr_matr_dev = cl_array.to_device(queue, tr_matr)
     tsst_dev = cl_array.to_device(queue, tsst)
 
     width_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(tsst_dev.shape[1])  # type: ignore  # since shape is a tuple
-        )
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(tsst_dev.shape[1]),  # type: ignore  # since shape is a tuple
+    )
     height_dev = cl.Buffer(
-        ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.int32(tsst_dev.shape[0])  # type: ignore  # since shape is a tuple
-        )
-    time_agregate_knl(queue, tsst.shape, None, time_dev.data,
-        tab_dev.data, tr_matr_dev.data, tsst_dev.data,
-        width_dev, height_dev)
+        ctx,
+        mf.READ_ONLY | mf.COPY_HOST_PTR,
+        hostbuf=np.int32(tsst_dev.shape[0]),  # type: ignore  # since shape is a tuple
+    )
+    time_agregate_knl(
+        queue,
+        tsst.shape,
+        None,
+        time_dev.data,
+        tab_dev.data,
+        tr_matr_dev.data,
+        tsst_dev.data,
+        width_dev,
+        height_dev,
+    )
 
     queue.finish()
     tsst = tsst_dev.get()

@@ -14,8 +14,11 @@ from adaptivesswt.utils.measures_utils import renyi_entropy
 from adaptivesswt.utils.plot_utils import plot_batched_tf_repr, plot_tf_repr
 
 # Logging configuration
-logging.basicConfig(filename='adaptivesswt_test.log', filemode='w',
-                    format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s')
+logging.basicConfig(
+    filename='adaptivesswt_test.log',
+    filemode='w',
+    format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s',
+)
 
 logging.getLogger('matplotlib').setLevel(logging.WARNING)
 logging.getLogger('numba').setLevel(logging.WARNING)
@@ -29,7 +32,7 @@ font = {'family': 'normal', 'weight': 'normal', 'size': 14}
 matplotlib.rc('font', **font)
 plt.rcParams['text.usetex'] = True
 
- #%% Simulation Parameters
+# %% Simulation Parameters
 
 stopTime = 12
 fs = 200
@@ -41,43 +44,43 @@ wbw = 10
 max_freq = 50
 min_freq = 10
 num_freqs = 16
-specgram_num_freqs = int(num_freqs / (max_freq - min_freq) * (fs/2))
+specgram_num_freqs = int(num_freqs / (max_freq - min_freq) * (fs / 2))
 
 t, step = np.linspace(0, stopTime, signalLen, endpoint=False, retstep=True)
 ts = float(step)
 
-#%% Setup Figures for Different Transforms comparison
+# %% Setup Figures for Different Transforms comparison
 
 compFig = plt.figure()
 gs = compFig.add_gridspec(2, 3)
 
 ifAx = plt.subplot(
-        gs[0, 0],
-    )
+    gs[0, 0],
+)
 wtAx = plt.subplot(
-        gs[0, 2],
-    )
+    gs[0, 2],
+)
 wtAx.sharey(ifAx)
 spAx = plt.subplot(
-        gs[0, 1],
-    )
+    gs[0, 1],
+)
 spAx.sharey(ifAx)
 sstAx = plt.subplot(
-        gs[1, 0],
-    )
+    gs[1, 0],
+)
 sstAx.sharex(ifAx)
 asstAx = plt.subplot(
-        gs[1, 1],
-    )
+    gs[1, 1],
+)
 asstAx.sharey(sstAx)
 bAsstAx = plt.subplot(
-        gs[1, 2],
-    )
+    gs[1, 2],
+)
 bAsstAx.sharey(sstAx)
 
-gs.tight_layout(compFig) #, rect=[0, 0.03, 1, 0.95])
+gs.tight_layout(compFig)  # , rect=[0, 0.03, 1, 0.95])
 
-#%% Test signals
+# %% Test signals
 
 # f, sig = generator.testChirp(t, 10, 25)
 # _, sig = testUpDownChirp(t,1,10)
@@ -97,9 +100,9 @@ ifAx.plot(t[: len(sig)], f2)
 # ifAx.plot(t[: len(sig)], f3)
 ifAx.set_title('Instantaneous frequency')
 ifAx.set_xlabel('t [s]', loc='right')
-ifAx.set_ylabel('f [Hz]',loc='top')
+ifAx.set_ylabel('f [Hz]', loc='top')
 
-#%% SST, CWT and Spectrogram
+# %% SST, CWT and Spectrogram
 
 sstConfig = Configuration(
     min_freq=min_freq,
@@ -109,8 +112,8 @@ sstConfig = Configuration(
     wcf=wcf,
     wbw=wbw,
     wavelet_bounds=(-8, 8),
-    threshold=sig.max() / (100)
-    )
+    threshold=sig.max() / (100),
+)
 
 config = Configuration(
     min_freq=min_freq,
@@ -120,13 +123,15 @@ config = Configuration(
     wcf=wcf,
     wbw=wbw,
     wavelet_bounds=(-8, 8),
-    threshold=sig.max() / (100)
-    )
+    threshold=sig.max() / (100),
+)
 
-sp_f, sp_t, ssp = sp.spectrogram(sig, fs=fs, nperseg=specgram_num_freqs, noverlap=specgram_num_freqs-1)
+sp_f, sp_t, ssp = sp.spectrogram(
+    sig, fs=fs, nperseg=specgram_num_freqs, noverlap=specgram_num_freqs - 1
+)
 valid_fqs = np.logical_and(sp_f >= min_freq, sp_f <= max_freq)
 
-plot_tf_repr(ssp[valid_fqs,:], sp_t, sp_f[valid_fqs], spAx)
+plot_tf_repr(ssp[valid_fqs, :], sp_t, sp_f[valid_fqs], spAx)
 spAx.set_title('Spectrogram')
 
 sst, cwt, freqs, wab, tail = sswt(sig, **sstConfig.asdict())
@@ -150,7 +155,7 @@ signalR_sst = reconstruct(sst, config.c_psi, freqs)
 f_sst = freqs[np.argmax(abs(sst), axis=0)]
 f_cwt = freqs[np.argmax(abs(cwt), axis=0)]
 
-#%% Adaptive SST and minibatch A SST
+# %% Adaptive SST and minibatch A SST
 
 maxIters = 2
 threshold = config.threshold * 2
@@ -161,8 +166,8 @@ batch_time = 2
 num_batchs = int(stopTime // batch_time)
 
 asst, aFreqs, wab, tail = adaptive_sswt(
-        sig, maxIters, method, threshold, itl, **config.asdict()
-    )
+    sig, maxIters, method, threshold, itl, **config.asdict()
+)
 reAsst = renyi_entropy(asst)
 print(f'Entropy of ASST = {reAsst}')
 
@@ -181,20 +186,20 @@ bMaxIters = 5
 
 batchs = adaptive_sswt_slidingWindow(
     bLen, sig, bMaxIters, method, threshold, itl, **config.asdict()
-    )
+)
 plot_batched_tf_repr(batchs, ts, bAsstAx)
 
 compFig.tight_layout()
 
 fBatchList = []
 # Recover instantaneous frequencies:
-for (asswt, freqs, wab, tail) in batchs:
+for asswt, freqs, wab, tail in batchs:
     fBatchList.append(freqs[np.argmax(abs(asswt), axis=0)])
 
 f_batch = np.array(fBatchList[1:-1]).flatten()
 f_batch = np.concatenate((fBatchList[0], f_batch, fBatchList[-1]))
 
-#%% Instantaneous frequencies across transforms
+# %% Instantaneous frequencies across transforms
 
 fig, ax = plt.subplots(1)
 ax.plot(t[: len(sig)], f_cwt, label='CWT')
@@ -208,10 +213,10 @@ fig.suptitle('Instantaneous frequencies')
 fig, ax = plt.subplots(1)
 ax.plot(
     t[: len(signalR_sst)],
-        sig[: len(signalR_sst)],
-        label='Original Signal',
-        alpha=0.8,
-    )
+    sig[: len(signalR_sst)],
+    label='Original Signal',
+    alpha=0.8,
+)
 ax.plot(t[: len(signalR_sst)], signalR_sst, label='SST Signal')
 ax.plot(t[: len(signalR_asst)], signalR_asst, label='ASST Signal')
 ax.legend()
@@ -235,11 +240,11 @@ ax.plot(
     t[: len(f_batch)],
     mse_asst_batch,
     label=f'B-ASST - MSE = {mse_asst_batch_total:.3}',
-    )
+)
 ax.legend()
 fig.suptitle('MSE(f)')
 
-#%% Plot bands
+# %% Plot bands
 print("Press 'WB' to plot wavelet bands:")
 if input() == 'WB':
     maxIters = 2
@@ -250,44 +255,44 @@ if input() == 'WB':
 
     asst, aFreqs, wab, tail = adaptive_sswt(
         sig, maxIters, method, threshold, itl, **config.asdict()
-        )
+    )
 
-#%% Compare methods
+# %% Compare methods
 
-K=256
+K = 256
 
 fs = 256
-stopTime = 1 #16
+stopTime = 1  # 16
 
 test_config = Configuration(
-    min_freq = 1,
-    max_freq = fs/2,
-    num_freqs= K,
-    ts=1/fs,
+    min_freq=1,
+    max_freq=fs / 2,
+    num_freqs=K,
+    ts=1 / fs,
     wcf=1,
     wbw=2,
-    wavelet_bounds=(-8,8),
-    transform='sst'
-    )
+    wavelet_bounds=(-8, 8),
+    transform='sst',
+)
 
 max_iters = 1
 method = 'proportional'
 itl = True
 
-t, step = np.linspace(0, stopTime, int(fs*stopTime), endpoint=False, retstep=True)
+t, step = np.linspace(0, stopTime, int(fs * stopTime), endpoint=False, retstep=True)
 ts = float(step)
 
 f, signal = generator.matlab_comparison_signals(t, ts)
-#f, signal = generator.dualQuadraticChirps(t, (28, 30), (42, 38))
+# f, signal = generator.dualQuadraticChirps(t, (28, 30), (42, 38))
 
 import time as clock
 
 prev = clock.time()
 asst, aFreqs, _, _ = adaptive_sswt(
     signal, max_iters, method, threshold, itl, **test_config.asdict()
-    )
+)
 
-logger.info('Time to run ASST with K = %s: %s s', K, clock.time()-prev)
+logger.info('Time to run ASST with K = %s: %s s', K, clock.time() - prev)
 mCompFig, mCompAx = plt.subplots(1)
 # mCompFig.suptitle('Signal for comparison')
 plot_tf_repr(asst, t, aFreqs, mCompAx)
@@ -303,7 +308,7 @@ if resp == 'T':
 
     bSswt_fix = lambda: adaptive_sswt_slidingWindow(
         bLen, sig, bMaxIters, method, threshold, itl, **config.asdict()
-        )
+    )
     timingProc = timeit.timeit(bSswt_fix, number=5) / 5
     timingProcPS = timingProc / len(sig)
     print(f'Average execution time: {timingProc}')

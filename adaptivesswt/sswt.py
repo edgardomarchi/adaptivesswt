@@ -24,7 +24,12 @@ match backendConfig['backend']:
         logger.info('Using "opencl" backend')
         try:
             from .sswtcl import _freq_agregate_cl, _freq_extract_cl, _time_agregate_cl
-            _freq_agregate, _freq_extract, _time_agregate = _freq_agregate_cl, _freq_extract_cl, _time_agregate_cl
+
+            _freq_agregate, _freq_extract, _time_agregate = (
+                _freq_agregate_cl,
+                _freq_extract_cl,
+                _time_agregate_cl,
+            )
         except Exception as e:
             __setBackend('numba')
             logger.error('Could not use "opencl". Switching to "numba".')
@@ -35,23 +40,29 @@ match backendConfig['backend']:
         from numba import set_num_threads
 
         from .sswtnb import _freq_agregate_nb, _freq_extract_nb, _time_agregate_nb
-        _freq_agregate, _freq_extract, _time_agregate = _freq_agregate_nb, _freq_extract_nb, _time_agregate_nb
+
+        _freq_agregate, _freq_extract, _time_agregate = (
+            _freq_agregate_nb,
+            _freq_extract_nb,
+            _time_agregate_nb,
+        )
 
 
-def sswt(signal: np.ndarray,
-         min_freq: float,
-         max_freq: float,
-         num_freqs: int,
-         ts: float=1,
-         threshold: float=1,
-         wav: pywt.ContinuousWavelet=pywt.ContinuousWavelet('cmor1-0.5'),  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
-         custom_scales: Optional[np.ndarray]=None,
-         pad: int=0,
-         num_processes: int=cpu_count(),
-         plot_filters: bool=False,
-         c_psi: Optional[complex]=None,
-         **kwargs
-         ) -> Tuple[np.ndarray, np.ndarray, np.ndarray,  np.ndarray, np.ndarray]:
+def sswt(
+    signal: np.ndarray,
+    min_freq: float,
+    max_freq: float,
+    num_freqs: int,
+    ts: float = 1,
+    threshold: float = 1,
+    wav: pywt.ContinuousWavelet = pywt.ContinuousWavelet('cmor1-0.5'),  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    custom_scales: Optional[np.ndarray] = None,
+    pad: int = 0,
+    num_processes: int = cpu_count(),
+    plot_filters: bool = False,
+    c_psi: Optional[complex] = None,
+    **kwargs,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Calculates the Synchrosqueezed Wavelet Transform.
 
     Parameters
@@ -96,7 +107,9 @@ def sswt(signal: np.ndarray,
 
     #### Scales ####
     if custom_scales is None:
-        scales, freqs, delta_scales, _ = calcScalesAndFreqs(ts, wcf, min_freq, max_freq, num_freqs)
+        scales, freqs, delta_scales, _ = calcScalesAndFreqs(
+            ts, wcf, min_freq, max_freq, num_freqs
+        )
     else:
         scales = custom_scales
         logger.debug('Using custom scales')
@@ -125,57 +138,82 @@ def sswt(signal: np.ndarray,
         case 'tsst':
             St, wab = time_synchrosqueeze(cwt, freqs, ts, threshold, num_processes)
         case 'tfr':
-            St, (wab, _) = tf_synchrosqueeze(cwt, freqs, ts, scales, delta_scales, threshold, num_processes)
-        case tr:    # 'sst', 'set'
-            St, wab = freq_synchrosqueeze(cwt, freqs, ts, scales, delta_scales, threshold, num_processes, transform=tr)
+            St, (wab, _) = tf_synchrosqueeze(
+                cwt, freqs, ts, scales, delta_scales, threshold, num_processes
+            )
+        case tr:  # 'sst', 'set'
+            St, wab = freq_synchrosqueeze(
+                cwt,
+                freqs,
+                ts,
+                scales,
+                delta_scales,
+                threshold,
+                num_processes,
+                transform=tr,
+            )
         # case _:    # 'sst'
         #    St, wab = freq_synchrosqueeze(cwt, freqs, ts, scales, delta_scales, threshold, num_processes)
 
     if pad != 0:
         assert c_psi is not None, 'Atention: c_psi is needed if pad is != 0'
-        tail = reconstruct(St[:,-maxWavLen:], c_psi, freqs)
+        tail = reconstruct(St[:, -maxWavLen:], c_psi, freqs)
         lastIdx = -maxWavLen
     else:
         tail, lastIdx = np.array([]), None
 
-    return St[:,:lastIdx], cwt[:,:lastIdx], freqs, wab[:,:lastIdx], tail
+    return St[:, :lastIdx], cwt[:, :lastIdx], freqs, wab[:, :lastIdx], tail
 
 
-def get_freq_remapping(cwt: np.ndarray=np.array([[]]), threshold: float=0.1,
-                       ts: float=1) -> np.ndarray:
+def get_freq_remapping(
+    cwt: np.ndarray = np.array([[]]), threshold: float = 0.1, ts: float = 1
+) -> np.ndarray:
 
     # Eq. (7) - "Adaptive synchrosqueezing based on a quilted short time
     # Fourier transform" - A. Berrian, N. Saito.
     # Exact estimator:
 
     cwt_p = np.roll(cwt, -1, axis=1)
-    cwt_p[:,-1] = 0
-    w_ab = np.angle(np.divide(cwt_p, cwt, out=np.zeros_like(cwt),
-                              where=abs(cwt)>threshold)) / (2 * np.pi * ts)
+    cwt_p[:, -1] = 0
+    w_ab = np.angle(
+        np.divide(cwt_p, cwt, out=np.zeros_like(cwt), where=abs(cwt) > threshold)
+    ) / (2 * np.pi * ts)
     # Last term is added in order to convert from normalized omega to frecuency in Hz
     return w_ab
 
-def get_time_remapping(cwt: np.ndarray=np.array([[]]), threshold: float=0.1,
-                       time: np.ndarray=np.array([]), freqs: np.ndarray=np.array([])) -> np.ndarray:
-      # Eq. (13) - "The Synchrosqueezing algorithm for time-varying spectral
+
+def get_time_remapping(
+    cwt: np.ndarray = np.array([[]]),
+    threshold: float = 0.1,
+    time: np.ndarray = np.array([]),
+    freqs: np.ndarray = np.array([]),
+) -> np.ndarray:
+    # Eq. (13) - "The Synchrosqueezing algorithm for time-varying spectral
     # analysis: robustness properties and new paleoclimate applications" -
     # G. Thakur, E. Brevdo, N. S. Fučkar, and Hau-Tieng Wu:
     #
     dCWT_t = np.gradient(cwt, freqs, axis=0)
     t_ab = np.zeros_like(cwt, dtype='float64') + time
     pos = abs(cwt) > threshold
-    t_ab[pos] -= 1 * np.imag(dCWT_t[pos] / cwt[pos]) / (2* np.pi)
-    t_ab[np.logical_not(pos)]=0
+    t_ab[pos] -= 1 * np.imag(dCWT_t[pos] / cwt[pos]) / (2 * np.pi)
+    t_ab[np.logical_not(pos)] = 0
 
     return t_ab
 
 
-def freq_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float, scales: np.ndarray,
-                        delta_scales: np.ndarray, threshold: float,
-                        num_processes: int, transform='sst') -> Tuple[np.ndarray, np.ndarray]:
+def freq_synchrosqueeze(
+    cwt_matr: np.ndarray,
+    freqs: np.ndarray,
+    ts: float,
+    scales: np.ndarray,
+    delta_scales: np.ndarray,
+    threshold: float,
+    num_processes: int,
+    transform='sst',
+) -> Tuple[np.ndarray, np.ndarray]:
 
-    scaleExp = -3/2
-    aScale = (scales ** scaleExp) * delta_scales
+    scaleExp = -3 / 2
+    aScale = (scales**scaleExp) * delta_scales
     logger.debug('a_k^{%s} * da_k: \n%s\n', scaleExp, aScale)
 
     #### Frecuencies ####
@@ -195,9 +233,9 @@ def freq_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float, scal
     match transform:
         case 'set':
             sst = _freq_extract(deltaFreqs, borderFreqs, aScale, wab, cwt_matr, sst)
-    ####################################
-    # Sychrosqueezing parallel process
-    ####################################
+        ####################################
+        # Sychrosqueezing parallel process
+        ####################################
         case _:
             sst = _freq_agregate(deltaFreqs, borderFreqs, aScale, wab, cwt_matr, sst)
 
@@ -205,10 +243,16 @@ def freq_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float, scal
 
     return sst, wab
 
-def time_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float,
-                        threshold: float, num_processes: int) -> Tuple[np.ndarray, np.ndarray]:
 
-    time = np.linspace(0, ts*cwt_matr.shape[1], cwt_matr.shape[1], endpoint=False)
+def time_synchrosqueeze(
+    cwt_matr: np.ndarray,
+    freqs: np.ndarray,
+    ts: float,
+    threshold: float,
+    num_processes: int,
+) -> Tuple[np.ndarray, np.ndarray]:
+
+    time = np.linspace(0, ts * cwt_matr.shape[1], cwt_matr.shape[1], endpoint=False)
 
     # Map (a,b) -> (a, t(a, b))
 
@@ -227,19 +271,26 @@ def time_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float,
 
     return tsst, tab
 
-def tf_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float,
-                      scales: np.ndarray, delta_scales: np.ndarray, threshold: float,
-                      num_processes: int) -> Tuple[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+
+def tf_synchrosqueeze(
+    cwt_matr: np.ndarray,
+    freqs: np.ndarray,
+    ts: float,
+    scales: np.ndarray,
+    delta_scales: np.ndarray,
+    threshold: float,
+    num_processes: int,
+) -> Tuple[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
 
     #### Frecuencies ####
-    scaleExp = -3/2
-    aScale = (scales ** scaleExp) * delta_scales
+    scaleExp = -3 / 2
+    aScale = (scales**scaleExp) * delta_scales
 
     deltaFreqs, borderFreqs = getDeltaAndBorderFreqs(freqs)
     wab = get_freq_remapping(cwt_matr, threshold, ts)
 
     #### Times ####
-    time = np.linspace(0, ts*cwt_matr.shape[1], cwt_matr.shape[1], endpoint=False)
+    time = np.linspace(0, ts * cwt_matr.shape[1], cwt_matr.shape[1], endpoint=False)
     tab = get_time_remapping(cwt_matr, threshold, time, freqs)
 
     ####################################
@@ -252,8 +303,8 @@ def tf_synchrosqueeze(cwt_matr: np.ndarray, freqs: np.ndarray, ts: float,
 
     return tfr, (wab, tab)
 
-def reconstruct(sst: np.ndarray, c_psi: complex,
-                freqs: np.ndarray)-> np.ndarray:
+
+def reconstruct(sst: np.ndarray, c_psi: complex, freqs: np.ndarray) -> np.ndarray:
     """Reconstruct signal from its SST
 
     Parameters
@@ -269,11 +320,11 @@ def reconstruct(sst: np.ndarray, c_psi: complex,
         Reconstructed signal samples
     """
     deltaFreqs, _ = getDeltaAndBorderFreqs(freqs)
-    signalR = (1/c_psi) * (sst * deltaFreqs[:,np.newaxis]).sum(axis=0)
+    signalR = (1 / c_psi) * (sst * deltaFreqs[:, np.newaxis]).sum(axis=0)
     return signalR.real
 
-def reconstruct_tsst(tsst: np.ndarray, c_psi: complex,
-                     freqs: np.ndarray)-> np.ndarray:
+
+def reconstruct_tsst(tsst: np.ndarray, c_psi: complex, freqs: np.ndarray) -> np.ndarray:
     """Reconstruct signal from its TSST
 
     Parameters
@@ -289,13 +340,23 @@ def reconstruct_tsst(tsst: np.ndarray, c_psi: complex,
         Reconstructed signal samples
     """
     deltaFreqs, _ = getDeltaAndBorderFreqs(freqs)
-    signalR = (1/c_psi) * (tsst * deltaFreqs[:,np.newaxis]).sum(axis=0)
+    signalR = (1 / c_psi) * (tsst * deltaFreqs[:, np.newaxis]).sum(axis=0)
     return signalR.real
 
-def reconstructCWT(cwt: np.ndarray, wav: pywt.ContinuousWavelet, # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
-                   scales: np.ndarray, freqs: np.ndarray) -> np.ndarray:
-    psi_w, x_w = wav.wavefun(wav.upper_bound-wav.lower_bound)
+
+def reconstructCWT(
+    cwt: np.ndarray,
+    wav: pywt.ContinuousWavelet,  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    scales: np.ndarray,
+    freqs: np.ndarray,
+) -> np.ndarray:
+    psi_w, x_w = wav.wavefun(wav.upper_bound - wav.lower_bound)
     C_w = abs(psi_w[np.argmin(np.abs(x_w))]) * (wav.upper_bound / 4)
-    signalR = (1/C_w) *  np.sum(cwt / (scales[:, np.newaxis]**0.5)  * np.exp(-1j*freqs/scales)[:,np.newaxis], axis=0)
+    signalR = (1 / C_w) * np.sum(
+        cwt
+        / (scales[:, np.newaxis] ** 0.5)
+        * np.exp(-1j * freqs / scales)[:, np.newaxis],
+        axis=0,
+    )
     # TODO: check scaling factor
     return signalR.real

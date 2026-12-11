@@ -1,4 +1,4 @@
-""" This script downloads and process data from a wave file.
+"""This script downloads and process data from a wave file.
 
 The script is intended to serve as an example for usage/configuration and evaluation of this package.
 

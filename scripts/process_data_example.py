@@ -148,7 +148,9 @@ signalPCGBSynth = np.concatenate(
 )
 
 configPCG.transform = 'tsst'
-tsstPCG, freqsTsstPCG,_,_ = adaptive_sswt(signalPCG, pcgIters, pcgMethod, pcgThreshold, pcgItl, **configPCG.asdict())
+tsstPCG, freqsTsstPCG, _, _ = adaptive_sswt(
+    signalPCG, pcgIters, pcgMethod, pcgThreshold, pcgItl, **configPCG.asdict()
+)
 signalPCGTsstSynth = reconstruct_tsst(tsstPCG, configPCG.c_psi, freqsTsstPCG)
 
 start_t, stop_t = 24.0, 29.5
@@ -212,7 +214,7 @@ configPulse = Configuration(
     wbw=10,
     wavelet_bounds=(-8, 8),
     threshold=abs(signalPulse).max() / 1e5,
-    #num_processes=4,
+    # num_processes=4,
     transform='sst',
 )
 
@@ -380,7 +382,7 @@ ax[0].axvline(ap_stop, color='r')
 ax[0].legend(loc=(0.5, 0.8))
 ax[0].set_title('Señal respiratoria')
 ax[0].set_ylabel('amplitud', loc='top')
-#ax[1].plot(time[:: int(data.fs / respFs)], signalResp, label='Radar')
+# ax[1].plot(time[:: int(data.fs / respFs)], signalResp, label='Radar')
 ax[1].plot(time[:: int(data.fs / respFs)], sstSignalRespSynth, label='SST')
 ax[1].plot(time[:: int(data.fs / respFs)], signalRespSynth, label='ASST')
 ax[1].plot(time[:: int(data.fs / respFs)], signalRespBSynth, label='B-ASST')
@@ -390,7 +392,6 @@ ax[1].legend(loc=(0.65, 0.01))
 ax[1].set_xlabel('t [s]', loc='right')
 ax[1].set_title('Radar UWB')
 fig.set_tight_layout(True)
-fig.savefig(
-    str(parent_dir / 'fig' / 'fig_respiration.pdf'))  #, dpi=dpi)
+fig.savefig(str(parent_dir / 'fig' / 'fig_respiration.pdf'))  # , dpi=dpi)
 
 plt.show()

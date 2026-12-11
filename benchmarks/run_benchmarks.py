@@ -64,7 +64,9 @@ def main() -> None:
     adaptivesswt.adaptive_sswt(make_signal(0.5), maxIters=2, itl=True, **config)
 
     print(f'backend: {adaptivesswt.getBackend()}, K = {NUM_FREQS}, fs = {FS:.0f} Hz')
-    print(f'python {platform.python_version()}, {platform.machine()}, {os.cpu_count()} CPUs')
+    print(
+        f'python {platform.python_version()}, {platform.machine()}, {os.cpu_count()} CPUs'
+    )
     print(f'numpy {np.__version__}, repeat = {args.repeat}')
     print()
     print('| Function | Signal [s] | Samples | Median [s] | Min [s] |')

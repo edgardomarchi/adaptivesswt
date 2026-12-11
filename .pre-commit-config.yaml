@@ -10,12 +10,12 @@ repos:
     -   id: check-toml
     -   id: check-added-large-files
 
-# Lint only (replaces isort). The formatter is not enabled here: formatting the
-# whole code base is a change of its own.
+# Lint (replaces isort) and formatter (replaces black).
 -   repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7
     hooks:
     -   id: ruff-check
+    -   id: ruff-format
 
 -   repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.4.1
