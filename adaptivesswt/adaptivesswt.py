@@ -152,6 +152,50 @@ def _calcNumWavelets(
     return numWavelets
 
 
+def _guard(numWavelets: np.ndarray) -> np.ndarray:
+    """Add guard bins to a wavelet allocation.
+
+    A band that loses its wavelet cannot receive SST energy in the next
+    iteration, so a component that drifts across the edge of the occupied bands
+    is lost. This rule gives one wavelet to each empty band that is adjacent to
+    an occupied one.
+
+    1. ``occupied = numWavelets > 0``, computed once, before any change.
+    2. Bands are visited from low to high frequency. If ``nw[i] == 0`` and band
+       ``i - 1`` or ``i + 1`` is in ``occupied``, band ``i`` receives one
+       wavelet, taken from the band with the most wavelets at that moment
+       (``argmax``, the first index on ties), only if that band has more than
+       one. Otherwise band ``i`` stays empty.
+    3. The total number of wavelets is always conserved.
+
+    Adjacency is measured in bands of the current grid, so the width of the
+    guard in Hz varies. The function is pure and deterministic.
+
+    Parameters
+    ----------
+    numWavelets : np.ndarray
+        Number of wavelets per band.
+
+    Returns
+    -------
+    np.ndarray
+        New array with the same sum; the input is not modified.
+    """
+    nw = np.array(numWavelets, dtype=int)
+    occupied = nw > 0
+    for i in range(len(nw)):
+        if nw[i] != 0:
+            continue
+        near = (i > 0 and occupied[i - 1]) or (i + 1 < len(nw) and occupied[i + 1])
+        if not near:
+            continue
+        donor = int(np.argmax(nw))
+        if nw[donor] > 1:
+            nw[donor] -= 1
+            nw[i] += 1
+    return nw
+
+
 def getFreqsMPM(signal: np.ndarray, num_freqs: int, fs: float) -> np.ndarray:
     """Returns estimated signal frequencies using Matrix Pencil Method.
 
@@ -200,6 +244,7 @@ def adaptive_sswt(
     method: str = 'proportional',
     thrsh: float = 1 / 20,
     itl: bool = False,
+    guard: bool | None = None,
     **kwargs,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Performs an adaptive sswt according energy distribution across signal spectrum.
@@ -216,6 +261,13 @@ def adaptive_sswt(
         Detection level for 'threshold' method, by default '1/20'.
     itl: bool, optional
         True if in-the-loop synchrosqueezing is performed, by default False.
+    guard: bool, optional
+        Add guard bins after the reallocation (see `_guard`): every empty band
+        next to an occupied one receives a wavelet, taken from the band with the
+        most wavelets (only if it has more than one). `None` (default) means
+        guard in ITL and no guard in OTL; `True`/`False` force it. With the
+        analytic CWT, the guard lowers the mean B-ASST ITL MSE and raises the
+        OTL one.
     **kwargs: dict
         Same arguments than `sswt()`
 
@@ -253,6 +305,8 @@ def adaptive_sswt(
         numWavelets = _calcNumWavelets(
             spectrum, freqs, method, thrsh, plotBands=kwargs.get('plot_filters', False)
         )
+        if itl if guard is None else guard:
+            numWavelets = _guard(numWavelets)
 
         logger.debug("Spectrum energy normalized per band:\n%s\n", spectrum)
         logger.debug("Number of frequncies assigned per band:\n%s\n", numWavelets)
@@ -288,6 +342,7 @@ def adaptive_sswt_overlapAndAdd(
     method: str = 'proportional',
     thrsh: float = 1 / 20,
     itl: bool = False,
+    guard: bool | None = None,
     **kwargs,
 ) -> List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
     """Calculates the adaptive SST for batches of the input signal using overlapAndAdd method.
@@ -306,6 +361,9 @@ def adaptive_sswt_overlapAndAdd(
         Detection level for 'threshold' method, by default 1/20
     itl : bool, optional
         True if in-the-loop synchrosqueezing is performed, by default False.
+    guard : bool, optional
+        Guard bins in the reallocation, see `adaptive_sswt()`. `None` means
+        guard in ITL and no guard in OTL.
 
     Returns
     -------
@@ -329,7 +387,7 @@ def adaptive_sswt_overlapAndAdd(
         signalBatch = signal[b * batchSize : (b + 1) * batchSize] + tail[:batchSize]
 
         results.append(
-            adaptive_sswt(signalBatch, maxIters, method, thrsh, itl, **kwargs)
+            adaptive_sswt(signalBatch, maxIters, method, thrsh, itl, guard, **kwargs)
         )
 
     return results
@@ -342,6 +400,7 @@ def adaptive_sswt_slidingWindow(
     method: str = 'proportional',
     thrsh: float = 1 / 20,
     itl: bool = False,
+    guard: bool | None = None,
     **kwargs,
 ) -> List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
     """Calculates the adaptive SST for batches of the input signal using sliding window method.
@@ -360,6 +419,9 @@ def adaptive_sswt_slidingWindow(
         Detection level for 'threshold' method, by default 1/20
     itl : bool, optional
         True if in-the-loop synchrosqueezing is performed, by default False.
+    guard : bool, optional
+        Guard bins in the reallocation, see `adaptive_sswt()`. `None` means
+        guard in ITL and no guard in OTL.
 
     Returns
     -------
@@ -383,6 +445,7 @@ def adaptive_sswt_slidingWindow(
         method,
         thrsh,
         itl,
+        guard,
         kwargs,
         jobs,
         results,
@@ -414,6 +477,7 @@ def _create_threads(
     method,
     thrsh,
     itl,
+    guard,
     config,
     jobs,
     results,
@@ -432,6 +496,7 @@ def _create_threads(
                     method,
                     thrsh,
                     itl,
+                    guard,
                     config,
                     jobs,
                     results,
@@ -465,6 +530,7 @@ def _worker(
     method,
     thrsh,
     itl,
+    guard,
     config,
     jobs: queue.Queue,
     results: queue.Queue,
@@ -474,7 +540,7 @@ def _worker(
         try:
             job, signal = jobs.get()
             asst, freqs, wab, tail = adaptive_sswt(
-                signal, maxIters, method, thrsh, itl, **config
+                signal, maxIters, method, thrsh, itl, guard, **config
             )
             if job == 0:
                 results.put((job, asst[:, :batchSize], freqs, wab, tail))

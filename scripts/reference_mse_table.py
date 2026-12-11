@@ -5,7 +5,7 @@ Uses exactly the configuration of ``main()`` in ``mse_for_synthetic_signals.py``
 figures, ``usetex`` or the QtAgg backend. Writes ``docs/latex/mse_table_v0.4.tex``
 and ``tests/data/mse_v0.4.json`` (unrounded values, ``cwt='pywt'``), and the same
 table with the analytic CWT in ``mse_table_analytic.tex`` / ``mse_analytic.json``
-(informative: no test reads it).
+(default guard) and ``*_noguard.*`` (guard=False); informative, no test reads them.
 
 Run with: MPLBACKEND=Agg python scripts/reference_mse_table.py
 """
@@ -26,6 +26,8 @@ JSON_PATH = ROOT / 'tests/data/mse_v0.4.json'
 TEX_PATH = ROOT / 'docs/latex/mse_table_v0.4.tex'
 ANALYTIC_JSON_PATH = ROOT / 'tests/data/mse_analytic.json'
 ANALYTIC_TEX_PATH = ROOT / 'docs/latex/mse_table_analytic.tex'
+NO_GUARD_JSON_PATH = ROOT / 'tests/data/mse_analytic_noguard.json'
+NO_GUARD_TEX_PATH = ROOT / 'docs/latex/mse_table_analytic_noguard.tex'
 
 COLUMNS = (
     'CWT',
@@ -41,7 +43,9 @@ COLUMNS = (
 )
 
 
-def compute_table(cwt: str = 'analytic') -> dict[str, dict[str, float]]:
+def compute_table(
+    cwt: str = 'analytic', guard: bool | None = None
+) -> dict[str, dict[str, float]]:
     stop_time = 12
     fs = 400
     t, step = np.linspace(
@@ -90,6 +94,7 @@ def compute_table(cwt: str = 'analytic') -> dict[str, dict[str, float]]:
                 method=methods[method],
                 threshold=0.5,
                 itl=itl,
+                guard=guard,
             )
             row['CWT'] = float(mse[0])
             row['SST'] = float(mse[1])
@@ -116,15 +121,21 @@ def to_latex(results: dict[str, dict[str, float]]) -> str:
 
 def main():
     # The v0.4-pywt files are frozen: they are always made with pywt.cwt.
-    results = compute_table('pywt')
+    results = compute_table('pywt', guard=False)
     JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
     JSON_PATH.write_text(json.dumps(results, indent=2) + '\n')
     TEX_PATH.write_text(to_latex(results))
     print(to_latex(results))
+    # Analytic CWT with the default guard (guard bins in ITL, none in OTL), and
+    # without any guard (phase 3a behavior).
     analytic = compute_table('analytic')
     ANALYTIC_JSON_PATH.write_text(json.dumps(analytic, indent=2) + '\n')
     ANALYTIC_TEX_PATH.write_text(to_latex(analytic))
     print(to_latex(analytic))
+    no_guard = compute_table('analytic', guard=False)
+    NO_GUARD_JSON_PATH.write_text(json.dumps(no_guard, indent=2) + '\n')
+    NO_GUARD_TEX_PATH.write_text(to_latex(no_guard))
+    print(to_latex(no_guard))
 
 
 if __name__ == '__main__':

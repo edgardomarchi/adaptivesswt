@@ -74,6 +74,7 @@ def get_mse_batched(
         kwargs['method'],
         kwargs['threshold'],
         kwargs['itl'],
+        kwargs.get('guard'),
         **config.asdict(),
     )
 
@@ -104,6 +105,7 @@ def get_mse_batched(
         kwargs['method'],
         kwargs['threshold'],
         kwargs['itl'],
+        kwargs.get('guard'),
         **config.asdict(),
     )
 
