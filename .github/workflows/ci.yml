@@ -20,6 +20,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
+      # Same hooks as local pre-commit (whitespace, TOML/YAML, mypy).
+      - run: uv run --locked --with pre-commit pre-commit run --all-files --show-diff-on-failure
 
   # The job that defines "CI green": the reference environment of v0.4-pywt.
   reference:

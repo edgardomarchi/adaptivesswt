@@ -13,7 +13,7 @@ $ uv run python scripts/mse_for_synthetic_signals.py   # was `poetry run test_as
 $ MPLBACKEND=Agg uv run python scripts/reference_mse_table.py
 ```
 
-`scripts/sswt_test.py` and `scripts/adaptivesswt_test.py` run the same way (`uv run python scripts/<name>.py`). The old Poetry entries `test_sst` and `test_asst` pointed to `main()` functions that no longer exist in the package. `process_wav_example.py` also needs the `soundfile` extra (`uv sync --extra plot --extra soundfile`).
+`scripts/sswt_demo.py` and `scripts/adaptivesswt_demo.py` (demos, not tests; renamed from `*_test.py`) run the same way (`uv run python scripts/<name>.py`). The old Poetry entries `test_sst` and `test_asst` pointed to `main()` functions that no longer exist in the package. `process_wav_example.py` also needs the `soundfile` extra (`uv sync --extra plot --extra soundfile`).
 
 So far, the scripts provided are:
 

@@ -19,7 +19,7 @@ Developers
 .. toctree::
    :maxdepth: 2
 
-   Performance tests.md
+   benchmarks_v0.4.md
 ..
    about/changelog.md
    about/contributing.md

@@ -6,7 +6,7 @@ import numpy as np
 
 # Logging configuration
 logging.basicConfig(
-    filename='sswt_test.log',
+    filename='sswt_demo.log',
     filemode='w',
     format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s',
 )
