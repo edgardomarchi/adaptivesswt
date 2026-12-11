@@ -8,12 +8,13 @@ license-files = ["LICENSE"]
 authors = [{ name = "Edgardo Marchi", email = "edgardo.marchi@gmail.com" }]
 keywords = ["Synchrosqueezing", "Wavelet", "Transform", "DSP"]
 classifiers = [
-    # TODO: update this list to match your application: https://pypi.org/pypi?%3Aaction=list_classifiers
-    "Development Status :: 1 - Planning",
+    "Development Status :: 3 - Alpha",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 ]
 requires-python = ">=3.10,<3.13"
@@ -21,7 +22,6 @@ dependencies = [
     "pywavelets>=1.7,<1.8",
     "numpy>=1.26,<2",
     "numba",
-    "click",
     "scipy",
 ]
 
