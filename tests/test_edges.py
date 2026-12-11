@@ -127,23 +127,31 @@ def dual_sine_case(itl: bool, method: str):
 @pytest.mark.parametrize('method', ['proportional', 'threshold'])
 def test_dual_sine_otl_keeps_both_components(method):
     # Measured: the 30 Hz component keeps 58-69 % of the energy and the 40 Hz
-    # one 31-42 %. With ITL the 40 Hz one keeps 0 % (see the next test).
+    # one 31-42 %. With ITL the 40 Hz one keeps 2.7 % (see the xfail below).
     _, share = dual_sine_case(itl=False, method=method)
     assert share[30] > 0.1 and share[40] > 0.1
 
 
+@pytest.mark.parametrize('method', ['proportional', 'threshold'])
+def test_dual_sine_itl_grid_contains_both_components(method):
+    # With the guard bins (default in ITL) the adapted grid opens around both
+    # components instead of closing on 30 Hz and stopping at 39.99 Hz.
+    freqs, _ = dual_sine_case(itl=True, method=method)
+    _, borders = getDeltaAndBorderFreqs(freqs)
+    assert borders[0] < 30 < 40 < borders[-1]
+
+
 @pytest.mark.xfail(
     strict=True,
-    reason='ITL closes the grid on the components (29.84-40.39 Hz) and the 40 Hz '
-    'one ends with no energy; the reference MSE of this cell stays low because '
-    'of the argmax over the border bins. Guard bins in phase 3',
+    reason='ITL with guard bins keeps both components in the grid, but the 40 Hz '
+    'one gets 2.7 % of the SST energy: the Riemann weights a^-3/2 * da of the '
+    'aggregation are largest at the bins at the edge of the wide gap between '
+    'the two components (da = 3.2 at 30.21 Hz vs 0.02-0.06 at 40 Hz), so the '
+    '30 Hz bin takes 97.3 %. The weights belong to the SST, not to the guard',
 )
 @pytest.mark.parametrize('method', ['proportional', 'threshold'])
 def test_dual_sine_itl_keeps_both_components(method):
-    freqs, share = dual_sine_case(itl=True, method=method)
-    # Documented behavior: both components end near the borders of the grid.
-    _, borders = getDeltaAndBorderFreqs(freqs)
-    assert borders[0] < 30 < borders[0] + 1 and borders[-1] - 1 < 40 < borders[-1]
+    _, share = dual_sine_case(itl=True, method=method)
     # Right behavior: both components keep a share of the energy.
     assert share[30] > 0.1 and share[40] > 0.1
 

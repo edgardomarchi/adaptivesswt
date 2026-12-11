@@ -22,7 +22,7 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 
 - **Los commits y los PR no llevan ninguna atribución al agente ni a la herramienta.** Nada de `Co-Authored-By`, `Generated with ...`, enlaces a sesiones ni firmas similares, ni en el mensaje del commit, ni en el cuerpo del PR, ni en los comentarios.
 - Todo lo que queda en el repo o en GitHub va en inglés: mensajes de commit (en imperativo y cortos, por ejemplo, `Merge opencl into main`, `Add reference MSE table test`), título y cuerpo de los PR, comentarios y docstrings, mensajes de error y documentación.
-- Trabajá en una rama propia y abrí un PR hacia `main`. **No hagas push a `main`, no crees tags, no borres ramas ni reescribas historia publicada** sin aprobación explícita de Edgardo.
+- Trabajá en una rama propia, con el nombre prefijado según el tipo de cambio (`feat/`, `fix/`, `chore/`, `docs/`, `test/`, `refactor/`; por ejemplo, `feat/guard-bins`), nunca `claude/` ni el nombre de la herramienta, y abrí un PR hacia `main`. **No hagas push a `main`, no crees tags, no borres ramas ni reescribas historia publicada** sin aprobación explícita de Edgardo.
 - No commitees datos grandes (`dataset/`, `dataset.zip`), logs (`*.log`), `.venv/` ni `.cache/`.
 
 ## Entorno de referencia
@@ -36,7 +36,7 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 
 - `adaptivesswt/sswt.py`: CWT (vía `pywt.cwt`) y synchrosqueezing.
 - `adaptivesswt/sswtnb.py` y `adaptivesswt/sswtcl.py`: kernels de agregación en Numba y en OpenCL. El backend se elige con `adaptivesswt/backend.json`.
-- `adaptivesswt/adaptivesswt.py`: lazo adaptativo (ITL/OTL, reparto proporcional o por umbral) y variantes por batches.
+- `adaptivesswt/adaptivesswt.py`: lazo adaptativo (ITL/OTL, reparto proporcional o por umbral) y variantes por batches. Después del reparto, `_guard` agrega bins de guarda: cada banda vacía vecina (`i±1`, según el `occupied` calculado una sola vez) de una banda ocupada recibe una wavelet, que se le quita a la banda con más wavelets (`argmax`, primer índice en empates) solo si tiene más de una; K se conserva. El parámetro `guard` de `adaptive_sswt` y de las variantes por batches vale `None` por defecto (guarda en ITL, sin guarda en OTL); `True`/`False` la fuerzan.
 - `adaptivesswt/configuration.py`: `Configuration` (min_freq, max_freq, num_freqs, ts, wcf, wbw, wavelet_bounds, threshold, pad).
 - `scripts/mse_for_synthetic_signals.py`: tabla de MSE sobre 5 señales sintéticas (`docs/latex/`).
 
