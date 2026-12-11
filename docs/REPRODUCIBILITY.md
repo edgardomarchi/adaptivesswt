@@ -31,7 +31,7 @@ regenerates the table and compares it with the JSON at `atol=1e-12`.
 The table is identical (bit for bit in the JSON) when generated from `opencl`
 before the merge and from this branch after it, with the same lock. It is also
 identical with the uv environment that replaced Poetry, and the test passes
-with the same lock on Python 3.10 and 3.11 (checked locally; the CI runs both).
+with the same lock on Python 3.10 and 3.11 (checked locally and in the CI).
 
 ## Known differences with published tables
 
