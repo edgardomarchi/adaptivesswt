@@ -54,6 +54,7 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 
 ## Problemas conocidos (no los arregles fuera de su fase)
 
+- Los tests `xfail(strict=True)` de `tests/test_analytic_tone.py` y `tests/test_edges.py` documentan lo que falla en la v0.4 (error de la CWT de PyWavelets, tono en `min_freq`/`max_freq`, componente perdida en ITL, `num_freqs=1`, entrada `float32`). Cuando una fase lo arregle, el test pasa a XPASS y hay que sacar la marca en ese PR.
 - La Tabla 2 del paper (K=12) no se reproduce con el código actual; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL.
 - `__setBackend` guarda `backend.json` dentro del paquete instalado (escribe en site-packages). Propuesta pendiente, sin fase asignada.
 - La API pública no sigue PEP 8 (`maxIters`, `thrsh`, `adaptive_sswt_overlapAndAdd`). Renombrarla cambia la interfaz: propuesta pendiente, sin fase asignada.
