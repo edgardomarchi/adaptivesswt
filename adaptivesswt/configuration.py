@@ -59,18 +59,17 @@ class Configuration:
         logger.debug('Configuration created: %s\n', self)
 
     def update(self):
-        """ Updates the secondary configuration parameters.
+        """Updates the secondary configuration parameters.
 
         This method needs to be called when the primary configuration parameters are changed.
         """
         self.wav = ContinuousWavelet(f'cmor{self.wbw}-{self.wcf}')
-        self.wav.lower_bound, self.wav.upper_bound = self.wavelet_bounds   # type: ignore # Pylance seems to fail finding attributes within pywavelets
+        self.wav.lower_bound, self.wav.upper_bound = self.wavelet_bounds  # type: ignore # Pylance seems to fail finding attributes within pywavelets
         self.int_psi, x = integrate_wavelet(self.wav)  # type: ignore # integrate wavelet always operates with a ContinuousWavelet object
         self.c_psi: complex = np.pi * np.conjugate(self.int_psi[np.argmin(np.abs(x))])  # type: ignore # Optional types will allways exist
 
-
     def asdict(self):
-        """ Returns the configuration as a dictionary.
+        """Returns the configuration as a dictionary.
 
         Returns
         -------
@@ -81,12 +80,12 @@ class Configuration:
 
 
 def main():
-    """ Main function for testing.
-    """
+    """Main function for testing."""
     config = Configuration(min_freq=1, max_freq=10, num_freqs=10)
     print(config)
     print(config.wav)
     print(config.asdict())
+
 
 if __name__ == '__main__':
     main()

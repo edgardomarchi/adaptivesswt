@@ -47,9 +47,8 @@ def plot_cwt_filters(
     ax.set_title('Signal and wavelets normalized spectra')
 
     for scale in scales:
-
         # The following code is adapted from the internals of cwt
-        int_psi, x = integrate_wavelet(wav, precision=8)   # type: ignore # integrate wavelet always operates with a ContinuousWavelet object
+        int_psi, x = integrate_wavelet(wav, precision=8)  # type: ignore # integrate wavelet always operates with a ContinuousWavelet object
         step = x[1] - x[0]
         j = np.floor(np.arange(scale * width + 1) / (scale * step))
         if np.max(j) >= np.size(int_psi):
@@ -91,11 +90,14 @@ def plot_tf_repr(tfr: np.ndarray, t: np.ndarray, f: np.ndarray, ax: Axes):
     """
     ax.pcolormesh(t, f, np.abs(tfr), cmap='plasma', shading='gouraud')
     ax.set_xlabel('t [s]', loc='right')
-    ax.set_ylabel('f [Hz]',loc='top', rotation=0, labelpad=-15)
+    ax.set_ylabel('f [Hz]', loc='top', rotation=0, labelpad=-15)
+
 
 def plot_batched_tf_repr(
     batchs: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]],
-    ts: float, ax: Axes):
+    ts: float,
+    ax: Axes,
+):
     """Plots in a packed set of axes the results of the batched ASST
 
     Parameters
@@ -114,7 +116,12 @@ def plot_batched_tf_repr(
     ax.set_xlabel('')
     new_ax = ax
     for i, (asst, b_f, _, _) in enumerate(batchs):
-        b_t = np.linspace(i*asst.shape[1]*ts, (i+1)*asst.shape[1]*ts, asst.shape[1], endpoint=False)
+        b_t = np.linspace(
+            i * asst.shape[1] * ts,
+            (i + 1) * asst.shape[1] * ts,
+            asst.shape[1],
+            endpoint=False,
+        )
         if i != 0:
             new_ax = divider.new_horizontal(size="100%", pad=0.00)
             new_ax.yaxis.set_visible(False)
@@ -123,14 +130,15 @@ def plot_batched_tf_repr(
             new_ax.set_ylabel('')
         plot_tf_repr(asst, b_t, b_f, new_ax)
         new_ax.tick_params(
-            axis='x',          # changes apply to the x-axis
-            which='major',     # major ticks are affected
-            bottom=False,      # ticks along the bottom edge are off
-            top=False,         # ticks along the top edge are off
-            labelbottom=True)
+            axis='x',  # changes apply to the x-axis
+            which='major',  # major ticks are affected
+            bottom=False,  # ticks along the bottom edge are off
+            top=False,  # ticks along the top edge are off
+            labelbottom=True,
+        )
         new_ax.set_xticks([b_t[0]])
         new_ax.set_xlabel('')
         if i == int((num_batchs - 1) // 2):
             new_ax.set_title('B-ASST')
-        elif i==(len(batchs)-1):
+        elif i == (len(batchs) - 1):
             new_ax.set_xlabel('t [s]', loc='right')

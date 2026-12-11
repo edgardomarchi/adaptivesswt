@@ -5,15 +5,29 @@ from adaptivesswt import __setBackend, __setDeviceId, getBackend, getDeviceId
 
 logger = logging.getLogger(__name__)
 
+
 def cli():
     parser = argparse.ArgumentParser(description='Configuration for Adaptive SSWT')
 
-    parser.add_argument('-b', '--backend', type=str, choices=['numba','opencl','multiprocessing'], default='numba',
-                        help='Backend to use: numba, opencl, multiprocessing')
-    parser.add_argument('-d', '--device_id', type=int, default=0,
-                        help='Device id to use with computing backend')
+    parser.add_argument(
+        '-b',
+        '--backend',
+        type=str,
+        choices=['numba', 'opencl', 'multiprocessing'],
+        default='numba',
+        help='Backend to use: numba, opencl, multiprocessing',
+    )
+    parser.add_argument(
+        '-d',
+        '--device_id',
+        type=int,
+        default=0,
+        help='Device id to use with computing backend',
+    )
 
-    parser.add_argument('-i', '--info', help='Show current configuration', action='store_true')
+    parser.add_argument(
+        '-i', '--info', help='Show current configuration', action='store_true'
+    )
 
     parser.add_argument('-l', '--log', type=str, default='INFO', help='Logging level')
 
@@ -30,8 +44,11 @@ def cli():
 
 if __name__ == '__main__':
     # Logging configuration
-    logging.basicConfig(filename='sswt_test.log', filemode='w',
-                        format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s')
+    logging.basicConfig(
+        filename='sswt_test.log',
+        filemode='w',
+        format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s',
+    )
     logger = logging.getLogger('')
     logger.setLevel(logging.DEBUG)
     cli()

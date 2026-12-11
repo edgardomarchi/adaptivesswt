@@ -42,7 +42,9 @@ def test_mse_does_not_get_worse(tables):
                 continue
             bound = FACTOR * row[column] + ABS_SLACK
             if not got[signal][column] <= bound:
-                worse.append(f'{signal} / {column}: {got[signal][column]:.4f} > {bound:.4f}')
+                worse.append(
+                    f'{signal} / {column}: {got[signal][column]:.4f} > {bound:.4f}'
+                )
     assert not worse, '\n'.join(worse)
 
 

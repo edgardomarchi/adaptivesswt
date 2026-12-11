@@ -14,6 +14,7 @@ from .utils.optional import import_optional
 
 logger = logging.getLogger(__name__)
 
+
 def _getFreqsPerBand(
     nvPerBand: np.ndarray,
     flo: float,
@@ -41,9 +42,9 @@ def _getFreqsPerBand(
     if freqBands is None:
         freqs = np.linspace(flo, fhi, len(nvPerBand) + 1, endpoint=True)
     else:
-        assert (
-            len(freqBands) == len(nvPerBand) + 1
-        ), "ERROR: Number of frequency bands is not coherent with the number of voices per band!"
+        assert len(freqBands) == len(nvPerBand) + 1, (
+            "ERROR: Number of frequency bands is not coherent with the number of voices per band!"
+        )
         freqs = freqBands
     newFreqs = np.zeros(np.array(nvPerBand).sum())
     nv = 0
@@ -92,7 +93,7 @@ def _proportional(nv: int, spectrum: np.ndarray) -> np.ndarray:
             n -= 1  # attempt to handle perfect equality
             if n == 0:
                 return res  # done
-    assert False , f'Prop: condition should never happen. n={n}'
+    assert False, f'Prop: condition should never happen. n={n}'
 
 
 def _calcNumWavelets(
@@ -139,14 +140,13 @@ def _calcNumWavelets(
     if plotBands:
         plt = import_optional('matplotlib.pyplot', 'plot')
         fig, axes = plt.subplots(2, 1, sharex=True)
-        axes[0].plot(freqs, abs(spectrum)/abs(spectrum).max())
+        axes[0].plot(freqs, abs(spectrum) / abs(spectrum).max())
         axes[0].set_title('Signal spectrum')
         axes[0].set_ylabel(r'$\hat{E}_{N\!t}$')
         width = np.min(np.diff(freqs)) * 0.8
         axes[1].bar(freqs, numWavelets, width=width)
         axes[1].set_ylabel(r'$K^*_k$')
-        axes[0].text(
-            45, 1, f'k={len(spectrum)}', ha="right", va="top")
+        axes[0].text(45, 1, f'k={len(spectrum)}', ha="right", va="top")
         axes[1].set_xlabel(r'[Hz]', loc='right')
 
     return numWavelets
@@ -240,12 +240,15 @@ def adaptive_sswt(
         logger.debug("******************* Iteration: %d ********************\n", i)
         _, limits = getDeltaAndBorderFreqs(freqs)
         if itl:
-            spectrum = ((abs(sst)) / (getScale(freqs, kwargs['ts'], kwargs['wcf'])[:, None])).sum(axis=1)  # type: ignore
+            spectrum = (
+                (abs(sst)) / (getScale(freqs, kwargs['ts'], kwargs['wcf'])[:, None])  # type: ignore
+            ).sum(axis=1)
             # getScale always returns ndarray in this case
         else:
-            spectrum = ((abs(cwt)) / (getScale(freqs, kwargs['ts'], kwargs['wcf'])[:, None])).sum(axis=1)  # type: ignore
+            spectrum = (
+                (abs(cwt)) / (getScale(freqs, kwargs['ts'], kwargs['wcf'])[:, None])  # type: ignore
+            ).sum(axis=1)
             # getScale always returns ndarray in this case
-
 
         numWavelets = _calcNumWavelets(
             spectrum, freqs, method, thrsh, plotBands=kwargs.get('plot_filters', False)
@@ -270,7 +273,10 @@ def adaptive_sswt(
         kwargs['custom_scales'] = scales_adp
         sst, cwt, freqs, wab, tail = sswt(signal, **kwargs)
         if not sst.any():
-            logger.warning('\nATENTION! SST contains only 0s\n\t Analized frecuencies: %s \n\n', freqs)
+            logger.warning(
+                '\nATENTION! SST contains only 0s\n\t Analized frecuencies: %s \n\n',
+                freqs,
+            )
 
     return sst, freqs, wab, tail
 
@@ -315,7 +321,6 @@ def adaptive_sswt_overlapAndAdd(
     results = []
 
     for b in range(num_batchs):
-
         if len(rTail) < len(tail):
             tail[: len(rTail)] = rTail
         else:
@@ -475,7 +480,13 @@ def _worker(
                 results.put((job, asst[:, :batchSize], freqs, wab, tail))
             else:
                 results.put(
-                    (job, asst[:, startDiscard : batchSize + startDiscard], freqs, wab, tail)
+                    (
+                        job,
+                        asst[:, startDiscard : batchSize + startDiscard],
+                        freqs,
+                        wab,
+                        tail,
+                    )
                 )
         finally:
             jobs.task_done()
