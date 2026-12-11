@@ -1,7 +1,7 @@
 ## Helper and example scripts for ```adaptivesswt```
 This folder contains scripts aimed to facilitate usage of the package including selecting the adecuate parameters.
 
-For now, some output images and tables are generated in the package [docs](../docs/) folder under ```img``` and ```latex``` respectively. This behaviour will be modified briefly in order to generate output products in the same directory from where the scripts are called. 
+For now, some output images and tables are generated in the package [docs](../docs/) folder under ```img``` and ```latex``` respectively. This behaviour will be modified briefly in order to generate output products in the same directory from where the scripts are called.
 
 ### Running the scripts
 Run them from the repository root, inside the uv environment, with the `plot` extra:
@@ -25,8 +25,8 @@ The script is intended to serve as an example for usage/configuration and evalua
 
 Test data used from:
 
-Shi, Kilin; Schellenberger, Sven (2019): A dataset of radar-recorded heart sounds and vital signs 
-including synchronised reference sensor signals. figshare. Dataset. 
+Shi, Kilin; Schellenberger, Sven (2019): A dataset of radar-recorded heart sounds and vital signs
+including synchronised reference sensor signals. figshare. Dataset.
 [https://doi.org/10.6084/m9.figshare.9691544.v1](https://doi.org/10.6084/m9.figshare.9691544.v1)
 
 Data URL: [https://figshare.com/ndownloader/files/17357702](https://figshare.com/ndownloader/files/17357702)
