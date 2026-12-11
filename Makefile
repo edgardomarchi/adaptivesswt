@@ -16,8 +16,9 @@ install: ## Create .venv from uv.lock (with the plot extra)
 	uv sync --locked $(EXTRAS)
 
 .PHONY: check
-check: ## Run the linter
+check: ## Run the linter and the format check
 	uv run --locked ruff check .
+	uv run --locked ruff format --check .
 
 .PHONY: test
 test: ## Run the test suite

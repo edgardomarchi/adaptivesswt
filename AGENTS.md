@@ -58,4 +58,4 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 - La Tabla 2 del paper (K=12) no se reproduce con el código actual; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL.
 - `__setBackend` guarda `backend.json` dentro del paquete instalado (escribe en site-packages). Propuesta pendiente, sin fase asignada.
 - La API pública no sigue PEP 8 (`maxIters`, `thrsh`, `adaptive_sswt_overlapAndAdd`). Renombrarla cambia la interfaz: propuesta pendiente, sin fase asignada.
-- El código no está formateado con `ruff format` y no pasa las reglas de docstrings (`D`) de ruff. Formatearlo es un cambio aparte, sin cambios numéricos.
+- El código no pasa las reglas de docstrings (`D`) de ruff.
