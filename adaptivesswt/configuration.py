@@ -32,7 +32,7 @@ class Configuration:
     >>> import adaptivesswt as asswt
     >>> config = asswt.Configuration(min_freq=1, max_freq=10, num_freqs= 20, ts=(1/40))
     >>> ...
-    >>> sst, freqs, tail = asswt.sswt(signal, **config.asdict())
+    >>> sst, cwt, freqs, wab, tail = asswt.sswt(signal, **config.asdict())
 
     """
 

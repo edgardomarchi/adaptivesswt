@@ -39,15 +39,34 @@ $ MPLBACKEND=Agg uv run pytest
 `make help` lists the other tasks (lint, docs, build). See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) for the reference environment.
 
 ## Usage
-After importing the module it is recommended to create a configuration object to simplify passing parameters, for example:
+After importing the module it is recommended to create a configuration object to simplify passing parameters. For example, a 12 Hz tone sampled at 200 Hz and analyzed with 16 frequencies between 5 and 30 Hz:
 
 ```python
->>> import adaptivesswt
 >>> import numpy as np
->>> signal = np.random.rand(2048)
->>> config = adaptivesswt.Configuration(min_freq=0.1, max_freq=10, num_freqs=20)
->>> sst, freqs, tail = adaptivesswt.adaptive_sswt(signal, batch_iters=10, method='proportional', thrsh=1/10, otl=False, **config.asdict())
+>>> import adaptivesswt
+>>> fs = 200.0
+>>> t = np.arange(0, 4, 1 / fs)
+>>> signal = np.cos(2 * np.pi * 12 * t)
+>>> config = adaptivesswt.Configuration(min_freq=5, max_freq=30, num_freqs=16, ts=1 / fs)
+>>> sst, freqs, wab, tail = adaptivesswt.adaptive_sswt(
+...     signal, maxIters=2, method='proportional', thrsh=1 / 10, itl=True, **config.asdict()
+... )
+>>> sst.shape
+(16, 800)
+>>> round(float(freqs[np.abs(sst[:, 400]).argmax()]), 1)
+12.0
+
 ```
+
+`adaptive_sswt` returns four values:
+
+- `sst`: the adaptive synchrosqueezing transform, a complex matrix with one row per analysis frequency and one column per sample.
+- `freqs`: the analysis frequencies after adaptation, in Hz. The adaptive loop moves them towards the frequencies where the signal has energy.
+- `wab`: the frequency remapping matrix, that is, the instantaneous frequency estimated at each analysis frequency and sample, used to move the CWT coefficients.
+- `tail`: the reconstructed signal tail produced by the padding (`config.pad`), used to join consecutive batches. It is empty when `pad` is 0.
+
+The arguments are `maxIters` (iterations of the adaptive loop), `method` (`'proportional'` or `'threshold'` reallocation of frequencies), `thrsh` (detection level of the `'threshold'` method) and `itl` (`True` to use the SST in the loop, `False` to use the CWT). Any other keyword is passed to `adaptivesswt.sswt`.
+
 ## Examples
 Examples and helper scripts can be found in the [scripts folder](scripts/). Check [SCRIPTS.md](scripts/SCRIPTS.md) for more info.
 
