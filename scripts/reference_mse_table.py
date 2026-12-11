@@ -1,11 +1,13 @@
-"""Reference MSE table for the v0.4-pywt freeze.
+"""Reference MSE tables: v0.4-pywt (frozen) and v0.5 (phase 3).
 
 Uses exactly the configuration of ``main()`` in ``mse_for_synthetic_signals.py``
 (K=16, config threshold=1/4, bMaxIters=2, threshold=0.5 in the call) but without
 figures, ``usetex`` or the QtAgg backend. Writes ``docs/latex/mse_table_v0.4.tex``
-and ``tests/data/mse_v0.4.json`` (unrounded values, ``cwt='pywt'``), and the same
-table with the analytic CWT in ``mse_table_analytic.tex`` / ``mse_analytic.json``
-(default guard) and ``*_noguard.*`` (guard=False); informative, no test reads them.
+and ``tests/data/mse_v0.4.json`` (unrounded values, ``cwt='pywt'``, ``guard=False``),
+and the v0.5 reference (analytic CWT, default guard) in ``mse_table_v0.5.tex`` /
+``mse_v0.5.json``. ``tests/test_reference_table.py`` checks both. The table with
+the analytic CWT and ``guard=False`` (``*_analytic_noguard.*``) is informative:
+no test reads it.
 
 Run with: MPLBACKEND=Agg python scripts/reference_mse_table.py
 """
@@ -24,8 +26,8 @@ from scripts.mse_for_synthetic_signals import get_mse_batched
 ROOT = Path(__file__).resolve().parent.parent
 JSON_PATH = ROOT / 'tests/data/mse_v0.4.json'
 TEX_PATH = ROOT / 'docs/latex/mse_table_v0.4.tex'
-ANALYTIC_JSON_PATH = ROOT / 'tests/data/mse_analytic.json'
-ANALYTIC_TEX_PATH = ROOT / 'docs/latex/mse_table_analytic.tex'
+V05_JSON_PATH = ROOT / 'tests/data/mse_v0.5.json'
+V05_TEX_PATH = ROOT / 'docs/latex/mse_table_v0.5.tex'
 NO_GUARD_JSON_PATH = ROOT / 'tests/data/mse_analytic_noguard.json'
 NO_GUARD_TEX_PATH = ROOT / 'docs/latex/mse_table_analytic_noguard.tex'
 
@@ -126,11 +128,11 @@ def main():
     JSON_PATH.write_text(json.dumps(results, indent=2) + '\n')
     TEX_PATH.write_text(to_latex(results))
     print(to_latex(results))
-    # Analytic CWT with the default guard (guard bins in ITL, none in OTL), and
-    # without any guard (phase 3a behavior).
+    # v0.5 reference: analytic CWT with the default guard (guard bins in ITL,
+    # none in OTL). Then the same without any guard (phase 3a behavior).
     analytic = compute_table('analytic')
-    ANALYTIC_JSON_PATH.write_text(json.dumps(analytic, indent=2) + '\n')
-    ANALYTIC_TEX_PATH.write_text(to_latex(analytic))
+    V05_JSON_PATH.write_text(json.dumps(analytic, indent=2) + '\n')
+    V05_TEX_PATH.write_text(to_latex(analytic))
     print(to_latex(analytic))
     no_guard = compute_table('analytic', guard=False)
     NO_GUARD_JSON_PATH.write_text(json.dumps(no_guard, indent=2) + '\n')

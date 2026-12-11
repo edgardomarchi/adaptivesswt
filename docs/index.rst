@@ -19,7 +19,9 @@ Developers
 .. toctree::
    :maxdepth: 2
 
+   changes_v0.5.md
    benchmarks_v0.4.md
+   REPRODUCIBILITY.md
 ..
    about/changelog.md
    about/contributing.md
