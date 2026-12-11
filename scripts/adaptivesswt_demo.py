@@ -15,7 +15,7 @@ from adaptivesswt.utils.plot_utils import plot_batched_tf_repr, plot_tf_repr
 
 # Logging configuration
 logging.basicConfig(
-    filename='adaptivesswt_test.log',
+    filename='adaptivesswt_demo.log',
     filemode='w',
     format='%(levelname)s - %(asctime)s - %(name)s:\n %(message)s',
 )
