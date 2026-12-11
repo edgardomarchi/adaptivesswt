@@ -21,7 +21,7 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 ## Git
 
 - **Los commits y los PR no llevan ninguna atribución al agente ni a la herramienta.** Nada de `Co-Authored-By`, `Generated with ...`, enlaces a sesiones ni firmas similares, ni en el mensaje del commit, ni en el cuerpo del PR, ni en los comentarios.
-- Mensajes de commit en inglés, en imperativo y cortos (por ejemplo, `Merge opencl into main`, `Add reference MSE table test`).
+- Todo lo que queda en el repo o en GitHub va en inglés: mensajes de commit (en imperativo y cortos, por ejemplo, `Merge opencl into main`, `Add reference MSE table test`), título y cuerpo de los PR, comentarios y docstrings, mensajes de error y documentación.
 - Trabajá en una rama propia y abrí un PR hacia `main`. **No hagas push a `main`, no crees tags, no borres ramas ni reescribas historia publicada** sin aprobación explícita de Edgardo.
 - No commitees datos grandes (`dataset/`, `dataset.zip`), logs (`*.log`), `.venv/` ni `.cache/`.
 
