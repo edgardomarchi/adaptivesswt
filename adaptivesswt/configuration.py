@@ -8,8 +8,8 @@ from typing import Literal, Optional, Tuple, Union
 import numpy as np
 from pywt import (
     ContinuousWavelet,  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    integrate_wavelet,
 )
-from pywt import integrate_wavelet
 
 logger = logging.getLogger(__name__)
 

@@ -301,10 +301,6 @@ def delta(t: np.ndarray, td: float) -> np.ndarray:
 
 def matlab_comparison_signals(t: np.ndarray, td: float
                               ) -> Tuple[Tuple[np.ndarray, np.ndarray], np.ndarray]:
-    Fs = 1/td
-    Ts = 1/Fs
-    fi = t*Fs # Hz
-
     r1, r2, c1, c2 = 50, 64, 12, 34
 
     x1 = np.cos(2*np.pi*(c1*t+r1/2*(t**2)))

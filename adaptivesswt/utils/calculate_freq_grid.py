@@ -87,7 +87,7 @@ if __name__ == '__main__':
                 data_fixed_w[r'\Delta\omega_{min}'][i]=delta_w[i]
                 data_fixed_w['K'][i]=K[i]
 
-        K_ax.semilogx(delta_w, K, label=f'$\omega$={w:.2f}')
+        K_ax.semilogx(delta_w, K, label=rf'$\omega$={w:.2f}')
 
     K_ax.legend()
     K_ax.set_xlabel(r'$\Delta \omega$')

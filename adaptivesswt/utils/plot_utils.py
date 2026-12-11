@@ -8,8 +8,8 @@ from matplotlib.axes import Axes
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 from pywt import (
     ContinuousWavelet,  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    integrate_wavelet,
 )
-from pywt import integrate_wavelet
 
 
 def plot_cwt_filters(

@@ -85,3 +85,6 @@ select = ["E4", "E7", "E9", "F", "W", "I"]
 [tool.ruff.lint.per-file-ignores]
 # The public API is imported at the end, after the backend configuration.
 "adaptivesswt/__init__.py" = ["E402", "F401"]
+# Example scripts configure logging before importing the package, and keep
+# short lambdas for the quantities they plot.
+"scripts/*.py" = ["E402", "E731"]

@@ -112,9 +112,11 @@ def sswt(signal: np.ndarray,
     signal = np.pad(signal, (0, maxWavLen), mode='constant')
 
     #### CWT ####
-    if plot_filters: plot_cwt_filters(wav, scales, ts, signal)
+    if plot_filters:
+        plot_cwt_filters(wav, scales, ts, signal)
     cwt, freqs = pywt.cwt(signal, scales, wav, sampling_period=ts, method='fft')
-    if backendConfig['backend'] == 'numba': set_num_threads(num_processes)  # type: ignore  # set_num_threads is imported only if numba is used
+    if backendConfig['backend'] == 'numba':
+        set_num_threads(num_processes)  # type: ignore  # set_num_threads is imported only if numba is used
 
     #### Transforms ####
     match kwargs.get('transform', 'sst'):

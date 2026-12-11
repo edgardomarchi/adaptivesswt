@@ -369,7 +369,7 @@ def adaptive_sswt_slidingWindow(
     startDiscard = int(np.floor(padding / 2))
     endDiscard = int(np.ceil(padding / 2))
 
-    threads = _create_threads(
+    _create_threads(
         batchSize,
         startDiscard,
         endDiscard,

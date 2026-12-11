@@ -173,7 +173,7 @@ def main():
         maxSignalTime = 400
         steps=10
         s_len, cwt_times = test_cwt(maxSignalTime=maxSignalTime, n_steps=steps)
-        ax.plot(s_len, cwt_times, label=f'CWT')
+        ax.plot(s_len, cwt_times, label='CWT')
 
         s_len, _, sst_times, asst_times = ckeck_complexity_distribution(
                 maxSignalTime=maxSignalTime,
