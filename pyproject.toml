@@ -1,20 +1,11 @@
 [project]
-
 name = "adaptivesswt"
 version = "0.4.0"
 description = "A package to calculate an Adaptive Synchrosqueezing Transform"
-
-license = "MIT"
-
-authors = [
-    {name="Edgardo Marchi", email="edgardo.marchi@gmail.com"}
-]
-
 readme = "README.md"
-
-keywords = ["Synchrosqueezing", "Wavelet", "Transform", "DSP"
-]
-
+license = "MIT"
+authors = [{ name = "Edgardo Marchi", email = "edgardo.marchi@gmail.com" }]
+keywords = ["Synchrosqueezing", "Wavelet", "Transform", "DSP"]
 classifiers = [
     # TODO: update this list to match your application: https://pypi.org/pypi?%3Aaction=list_classifiers
     "Development Status :: 1 - Planning",
@@ -24,9 +15,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
 ]
-
 requires-python = ">=3.10,<3.13"
-
 dependencies = [
     "pywavelets>=1.7,<1.8",
     "numpy>=1.26,<2",
@@ -35,87 +24,64 @@ dependencies = [
     "scipy",
 ]
 
-[project.urls]
-homepage = "https://github.com/edgardomarchi/adaptivesswt"
-repository = "https://github.com/edgardomarchi/adaptivesswt"
-
 [project.optional-dependencies]
 plot = ["matplotlib"]
 pandas = ["pandas"]
 opencl = ["pyopencl>=2025"]
+soundfile = ["soundfile"]
 
-[tool.poetry.group.plot]
-optional = true
-[tool.poetry.group.plot.dependencies]
-matplotlib = "*"
-
-[tool.poetry.group.pandas]
-optional = true
-[tool.poetry.group.pandas.dependencies]
-pandas = "*"
-
-[tool.poetry.group.opencl]
-optional = true
-[tool.poetry.group.opencl.dependencies]
-pyopencl = "*"
-
-[tool.poetry.group.SoundFile]
-optional = true
-[tool.poetry.group.SoundFile.dependencies]
-SoundFile = "*"
-
-
-[tool.poetry.group.dev.dependencies]
-
-# Formatters
-isort = "^5"   # A Python utility / library to sort imports
-black = "*"
-
-# Linters
-mypy = "*"
-pydocstyle = "*"
-pylint = "^2"
-
-# Testing
-pytest = ">=8,<9"
-pytest-cov = "*"
-pytest-describe = "*"
-pytest-expecter = "*"
-pytest-random = "*"
-freezegun = "*"        # a mocking library for datetime
-
-# Documentation
-sphinx = "*"
-pygments = "*"
-doc8 = "*"
-recommonmark = "*"
-m2r2 = "*"
-
-# Tooling
-pre-commit = "*"
-pyinstaller = "*"
-sniffer = "*"
-pyinotify = "*"
-bump2version = "*"
-cookiecutter = "*"
-
-[tool.poetry.scripts]
+[project.scripts]
 adaptivesswt = "adaptivesswt.cli:cli"
 
-test_sst = { callable = "adaptivesswt.sswt:main", extras = ["plot"] }
-test_asst = { callable = "adaptivesswt.adaptivesswt:main", extras = ["plot"] }
-check_asst_perf = { callable = "scripts.check_sswt_performance:main", extras = ["plot"] }
-test_asst_mse = { callable = "scripts.mse_for_synthetic_signals:main", extras = ["plot"] }
+[project.urls]
+homepage = "https://github.com/edgardomarchi/adaptivesswt"
+repository = "https://github.com/edgardomarchi/adaptivesswt"
 
-
-[tool.black]
-
-target-version = ["py310"]
-skip-string-normalization = true
-
-[tool.isort]
-profile = "black"
+[dependency-groups]
+dev = [
+    "pytest>=8,<9",
+    "pytest-cov",
+    "ruff",
+]
+docs = [
+    "m2r2",
+    "sphinx",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# The package lives at the repository root, not under src/.
+module-root = ""
+
+[tool.uv]
+# Numerical reference stack of the v0.4-pywt tag (the versions that were in
+# poetry.lock). tests/data/mse_v0.4.json depends on them: changing any of these
+# versions changes the reference MSE table.
+constraint-dependencies = [
+    "numpy==1.26.4",
+    "pywavelets==1.7.0",
+    "numba==0.60.0",
+    "llvmlite==0.43.0",
+    "scipy==1.14.1",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+extend-exclude = ["docs/conf.py"]
+
+[tool.ruff.format]
+quote-style = "preserve"
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors and warnings, and import sorting (replaces isort).
+# Layout rules that the formatter would handle (E1, E2, E3, E5) stay out until
+# the code base is formatted in a change of its own.
+select = ["E4", "E7", "E9", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# The public API is imported at the end, after the backend configuration.
+"adaptivesswt/__init__.py" = ["E402", "F401"]

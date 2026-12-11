@@ -136,7 +136,6 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
-.python-version
 .vscode/settings.json
 
 # data
@@ -145,3 +144,6 @@ dataset.zip
 
 # figs
 fig/
+
+# coverage report written by pytest.ini
+cov.xml
