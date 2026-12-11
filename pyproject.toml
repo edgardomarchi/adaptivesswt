@@ -1,6 +1,6 @@
 [project]
 name = "adaptivesswt"
-version = "0.4.0"
+version = "0.5.0"
 description = "A package to calculate an Adaptive Synchrosqueezing Transform"
 readme = "README.md"
 license = "MIT"
