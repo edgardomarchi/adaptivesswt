@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.abspath('..'))
 # -- Project information -----------------------------------------------------
 
 project = 'adaptivesswt'
-copyright = '2021, Edgardo Marchi'
+copyright = '2022, Edgardo Marchi'
 author = 'Edgardo Marchi'
 
 # The full version, including alpha/beta/rc tags, read from the installed package
