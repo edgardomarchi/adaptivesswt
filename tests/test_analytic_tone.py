@@ -13,13 +13,13 @@ instantaneous frequency is f0 at every scale.
 No test uses PyWavelets output as the expected value. Each quantity has two
 tests:
 
-- a tolerance that v0.4-pywt meets, taken from the measurement written next to
-  it plus a margin (measured on 2026-12-11 with the locked environment of
-  uv.lock, Python 3.12, x86_64);
+- a loose tolerance, taken from what v0.4-pywt measured (2026-12-11, locked
+  environment of uv.lock, Python 3.12, x86_64) plus a margin; it is the bound
+  the old CWT met and is kept as a floor;
 - a target tolerance (machine precision, or the resolution of the frequency
-  grid) marked ``xfail(strict=True)``. The PyWavelets CWT misses it; when phase
-  3 replaces the CWT, these tests XPASS, the suite fails, and the mark has to be
-  removed.
+  grid) that the analytic CWT of phase 3a meets. These were
+  ``xfail(strict=True)`` in phase 2 and the marks were removed in phase 3a; the
+  tests keep their names.
 """
 
 from functools import lru_cache
@@ -48,8 +48,6 @@ F0 = (23.1, 27.3, 44.2)
 
 CASES = [(w, f0) for w in WAVELETS for f0 in F0]
 IDS = [f'{w}-{f0}Hz' for w, f0 in CASES]
-
-PHASE3 = 'PyWavelets CWT error, fixed in phase 3'
 
 
 def config(wavelet: str) -> adaptivesswt.Configuration:
@@ -106,7 +104,7 @@ def cwt_magnitude_error(wavelet: str, f0: float) -> float:
     return float(np.max(np.abs(measured[used] - expected[used]) / expected[used]))
 
 
-# Measured on v0.4-pywt: up to 0.0175 (cmor1.5-1) and 0.0978 (cmor30-1, which is
+# Measured on v0.4-pywt (loose tolerance below; the analytic CWT meets the target): up to 0.0175 (cmor1.5-1) and 0.0978 (cmor30-1, which is
 # also truncated by its +-8 bounds).
 CWT_MAGNITUDE_TOL = {'cmor1.5-1': 0.03, 'cmor30-1': 0.12}
 CWT_MAGNITUDE_TARGET = 1e-6
@@ -117,7 +115,6 @@ def test_cwt_magnitude(wavelet, f0):
     assert cwt_magnitude_error(wavelet, f0) < CWT_MAGNITUDE_TOL[wavelet]
 
 
-@pytest.mark.xfail(strict=True, reason=PHASE3)
 @pytest.mark.parametrize(('wavelet', 'f0'), CASES, ids=IDS)
 def test_cwt_magnitude_target(wavelet, f0):
     assert cwt_magnitude_error(wavelet, f0) < CWT_MAGNITUDE_TARGET
@@ -133,7 +130,7 @@ def instantaneous_frequency_error(wavelet: str, f0: float) -> float:
     return float(np.max(np.abs(wab[peak, CENTER] - f0)))
 
 
-# Measured on v0.4-pywt: up to 0.062 Hz (cmor1.5-1) and 0.117 Hz (cmor30-1).
+# Measured on v0.4-pywt (loose tolerance below; the analytic CWT meets the target): up to 0.062 Hz (cmor1.5-1) and 0.117 Hz (cmor30-1).
 IF_TOL = {'cmor1.5-1': 0.1, 'cmor30-1': 0.2}  # Hz
 IF_TARGET = 1e-6  # Hz
 
@@ -143,7 +140,6 @@ def test_instantaneous_frequency(wavelet, f0):
     assert instantaneous_frequency_error(wavelet, f0) < IF_TOL[wavelet]
 
 
-@pytest.mark.xfail(strict=True, reason=PHASE3)
 @pytest.mark.parametrize(('wavelet', 'f0'), CASES, ids=IDS)
 def test_instantaneous_frequency_target(wavelet, f0):
     assert instantaneous_frequency_error(wavelet, f0) < IF_TARGET
@@ -176,7 +172,6 @@ def test_sst_concentration(wavelet, f0):
     assert energy > SST_ENERGY_TOL
 
 
-@pytest.mark.xfail(strict=True, reason=PHASE3)
 @pytest.mark.parametrize(('wavelet', 'f0'), CASES, ids=IDS)
 def test_sst_concentration_target(wavelet, f0):
     _, energy = sst_concentration(wavelet, f0)
@@ -237,15 +232,11 @@ def test_adaptive_sswt_tone(wavelet, f0, itl, method):
     assert error < ADAPTIVE_ARGMAX_TOL
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=PHASE3
-    + ': the argmax leaves the bin of f0 at the resolution of the adapted grid',
-)
 def test_adaptive_sswt_tone_target():
     # Target: in every case and at every central instant, the largest coefficient
-    # is in the adapted bin that contains f0. v0.4-pywt meets it in some OTL cases
-    # only, so the test checks all cases together.
+    # is in the adapted bin that contains f0. v0.4-pywt met it in some OTL cases
+    # only (phase 2); the analytic CWT meets it in all, so the test checks all
+    # cases together.
     misses = [
         case_id
         for case_id, case in zip(ADAPTIVE_IDS, ADAPTIVE_CASES)

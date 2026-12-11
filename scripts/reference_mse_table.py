@@ -3,7 +3,9 @@
 Uses exactly the configuration of ``main()`` in ``mse_for_synthetic_signals.py``
 (K=16, config threshold=1/4, bMaxIters=2, threshold=0.5 in the call) but without
 figures, ``usetex`` or the QtAgg backend. Writes ``docs/latex/mse_table_v0.4.tex``
-and ``tests/data/mse_v0.4.json`` (unrounded values).
+and ``tests/data/mse_v0.4.json`` (unrounded values, ``cwt='pywt'``), and the same
+table with the analytic CWT in ``mse_table_analytic.tex`` / ``mse_analytic.json``
+(informative: no test reads it).
 
 Run with: MPLBACKEND=Agg python scripts/reference_mse_table.py
 """
@@ -22,6 +24,8 @@ from scripts.mse_for_synthetic_signals import get_mse_batched
 ROOT = Path(__file__).resolve().parent.parent
 JSON_PATH = ROOT / 'tests/data/mse_v0.4.json'
 TEX_PATH = ROOT / 'docs/latex/mse_table_v0.4.tex'
+ANALYTIC_JSON_PATH = ROOT / 'tests/data/mse_analytic.json'
+ANALYTIC_TEX_PATH = ROOT / 'docs/latex/mse_table_analytic.tex'
 
 COLUMNS = (
     'CWT',
@@ -37,7 +41,7 @@ COLUMNS = (
 )
 
 
-def compute_table() -> dict[str, dict[str, float]]:
+def compute_table(cwt: str = 'analytic') -> dict[str, dict[str, float]]:
     stop_time = 12
     fs = 400
     t, step = np.linspace(
@@ -61,6 +65,7 @@ def compute_table() -> dict[str, dict[str, float]]:
         wbw=30,
         wavelet_bounds=(-8, 8),
         threshold=1 / 4,
+        cwt=cwt,  # type: ignore[arg-type]
     )
 
     num_batchs = 6
@@ -110,11 +115,16 @@ def to_latex(results: dict[str, dict[str, float]]) -> str:
 
 
 def main():
-    results = compute_table()
+    # The v0.4-pywt files are frozen: they are always made with pywt.cwt.
+    results = compute_table('pywt')
     JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
     JSON_PATH.write_text(json.dumps(results, indent=2) + '\n')
     TEX_PATH.write_text(to_latex(results))
     print(to_latex(results))
+    analytic = compute_table('analytic')
+    ANALYTIC_JSON_PATH.write_text(json.dumps(analytic, indent=2) + '\n')
+    ANALYTIC_TEX_PATH.write_text(to_latex(analytic))
+    print(to_latex(analytic))
 
 
 if __name__ == '__main__':

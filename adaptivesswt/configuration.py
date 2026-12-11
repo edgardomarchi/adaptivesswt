@@ -53,6 +53,7 @@ class Configuration:
     int_step: Optional[float] = None
     c_psi: complex = 1
     transform: Literal['sst', 'tsst', 'tfr', 'set'] = 'sst'
+    cwt: Literal['analytic', 'pywt'] = 'analytic'
 
     def __post_init__(self):
         self.update()
