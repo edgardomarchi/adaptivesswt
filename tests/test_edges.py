@@ -3,6 +3,7 @@
 These tests describe the behavior, they do not fix it. Where the current
 behavior is wrong, the test states the right one and is marked
 ``xfail(strict=True)`` with the reason; the fix belongs to a later phase.
+(The float32 case was fixed in phase 3a: the analytic CWT promotes to complex128.)
 Measurements quoted in comments were taken on 2026-12-11 with uv.lock
 (Python 3.12, x86_64).
 """
@@ -193,11 +194,6 @@ def test_integer_input():
     assert st.any() and asst.any()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason='float32 input reaches the Numba kernel as complex64 and no signature matches',
-)
 def test_float32_input():
     signal = tone(30.0).astype(np.float32)
     (st, *_), (asst, *_) = run_both(signal)

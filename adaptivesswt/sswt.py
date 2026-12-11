@@ -2,12 +2,13 @@
 # -*- coding: utf-8 -*-
 import logging
 from multiprocessing import cpu_count
-from typing import Optional, Tuple
+from typing import Literal, Optional, Tuple
 
 import numpy as np
 import pywt
 
 from . import __backendConfig, __setBackend
+from .cwt import analytic_cwt
 from .utils.freq_utils import (
     calcFilterLength,
     calcScalesAndFreqs,
@@ -61,6 +62,7 @@ def sswt(
     num_processes: int = cpu_count(),
     plot_filters: bool = False,
     c_psi: Optional[complex] = None,
+    cwt: Literal['analytic', 'pywt'] = 'analytic',
     **kwargs,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Calculates the Synchrosqueezed Wavelet Transform.
@@ -92,6 +94,11 @@ def sswt(
         Wavelet filters spectrum is ploted if True (affects performance), by default False
     c_psi: complex, optional
         Reconstruction coeficient. Needed if pad is different from 0.
+    cwt : {'analytic', 'pywt'}, optional
+        CWT implementation. 'analytic' (default) is the exact frequency-domain
+        CWT of `adaptivesswt.cwt.analytic_cwt`; its B and C are
+        `wav.bandwidth_frequency` and `wav.center_frequency`, the same wavelet
+        that sets the scales and `c_psi`. 'pywt' is `pywt.cwt` (v0.4 behavior).
 
     Returns
     -------
@@ -103,6 +110,7 @@ def sswt(
     #####################
     # Wavelet Transform #
     #####################
+    cwt_kind = cwt  # `cwt` is the implementation name; the matrix is `coefs`
     wcf = wav.center_frequency
 
     #### Scales ####
@@ -129,21 +137,36 @@ def sswt(
         from .utils.plot_utils import plot_cwt_filters
 
         plot_cwt_filters(wav, scales, ts, signal)
-    cwt, freqs = pywt.cwt(signal, scales, wav, sampling_period=ts, method='fft')
+    match cwt_kind:
+        case 'analytic':
+            coefs, freqs = analytic_cwt(
+                signal,
+                scales,
+                wav.bandwidth_frequency,
+                wav.center_frequency,
+                ts,
+                (wav.lower_bound, wav.upper_bound),
+            )
+        case 'pywt':
+            coefs, freqs = pywt.cwt(
+                signal, scales, wav, sampling_period=ts, method='fft'
+            )
+        case _:
+            raise ValueError(f"cwt must be 'analytic' or 'pywt', not {cwt_kind!r}")
     if backendConfig['backend'] == 'numba':
         set_num_threads(num_processes)  # type: ignore  # set_num_threads is imported only if numba is used
 
     #### Transforms ####
     match kwargs.get('transform', 'sst'):
         case 'tsst':
-            St, wab = time_synchrosqueeze(cwt, freqs, ts, threshold, num_processes)
+            St, wab = time_synchrosqueeze(coefs, freqs, ts, threshold, num_processes)
         case 'tfr':
             St, (wab, _) = tf_synchrosqueeze(
-                cwt, freqs, ts, scales, delta_scales, threshold, num_processes
+                coefs, freqs, ts, scales, delta_scales, threshold, num_processes
             )
         case tr:  # 'sst', 'set'
             St, wab = freq_synchrosqueeze(
-                cwt,
+                coefs,
                 freqs,
                 ts,
                 scales,
@@ -162,7 +185,7 @@ def sswt(
     else:
         tail, lastIdx = np.array([]), None
 
-    return St[:, :lastIdx], cwt[:, :lastIdx], freqs, wab[:, :lastIdx], tail
+    return St[:, :lastIdx], coefs[:, :lastIdx], freqs, wab[:, :lastIdx], tail
 
 
 def get_freq_remapping(

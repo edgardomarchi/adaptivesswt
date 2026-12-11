@@ -7,7 +7,7 @@ from scripts.reference_mse_table import COLUMNS, JSON_PATH, compute_table
 
 def test_reference_mse_table():
     expected = json.loads(JSON_PATH.read_text())
-    got = compute_table()
+    got = compute_table(cwt='pywt')
     assert list(got) == list(expected)
     for signal, row in expected.items():
         for col in COLUMNS:

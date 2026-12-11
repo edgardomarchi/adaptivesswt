@@ -1,4 +1,4 @@
-"""Timing of ``sswt`` and ``adaptive_sswt`` (AGENTS.md, phase 2).
+"""Timing of ``sswt``, ``adaptive_sswt`` and the CWT (AGENTS.md, phases 2 and 3a).
 
 Signals of 1, 10 and 50 s at 2 kHz, K = 16 analysis frequencies, numba
 backend. Prints a Markdown table with the median and the minimum of
@@ -19,8 +19,10 @@ import statistics
 import time
 
 import numpy as np
+import pywt
 
 import adaptivesswt
+from adaptivesswt.cwt import analytic_cwt
 
 FS = 2000.0
 NUM_FREQS = 16
@@ -73,8 +75,24 @@ def main() -> None:
     print('| --- | --- | --- | --- | --- |')
     for duration in args.durations:
         signal = make_signal(duration)
+        wav = config['wav']
+        scales = config['wcf'] / (np.linspace(20, 400, NUM_FREQS + 2)[1:-1] / FS)
         calls = {
-            'sswt': lambda: adaptivesswt.sswt(signal, **config),
+            'pywt.cwt': lambda: pywt.cwt(
+                signal, scales, wav, sampling_period=1 / FS, method='fft'
+            ),
+            'analytic_cwt': lambda: analytic_cwt(
+                signal,
+                scales,
+                config['wbw'],
+                config['wcf'],
+                1 / FS,
+                config['wavelet_bounds'],
+            ),
+            'sswt (analytic)': lambda: adaptivesswt.sswt(signal, **config),
+            'sswt (pywt)': lambda: adaptivesswt.sswt(
+                signal, **{**config, 'cwt': 'pywt'}
+            ),
             'adaptive_sswt (ITL, 2 iter.)': lambda: adaptivesswt.adaptive_sswt(
                 signal, maxIters=2, itl=True, **config
             ),

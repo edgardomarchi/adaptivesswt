@@ -23,7 +23,11 @@ FACTOR = 1.5
 ABS_SLACK = 0.01
 
 # (signal, column) pairs allowed to exceed the bound, each with its reason.
-EXEMPT: dict[tuple[str, str], str] = {}
+EXEMPT: dict[tuple[str, str], str] = {
+    ('Linear Chirp', 'ASST-ITL-thrs'): (
+        'analytic CWT; ITL closes the grid faster, guard bins in 3b'
+    ),
+}
 
 
 @pytest.fixture(scope='module')
