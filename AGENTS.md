@@ -34,11 +34,15 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 
 ## Estructura
 
-- `adaptivesswt/sswt.py`: CWT (vía `pywt.cwt`) y synchrosqueezing.
+- `adaptivesswt/cwt.py`: `analytic_cwt`, CWT analítica en frecuencia para `cmorB-C` (sin PyWavelets). Es la CWT por defecto desde la v0.5.
+- `adaptivesswt/sswt.py`: `sswt` y synchrosqueezing. `cwt='analytic'` (por defecto) o `cwt='pywt'` (`pywt.cwt`, el camino de la v0.4, que sigue siendo la referencia congelada).
 - `adaptivesswt/sswtnb.py` y `adaptivesswt/sswtcl.py`: kernels de agregación en Numba y en OpenCL. El backend se elige con `adaptivesswt/backend.json`.
 - `adaptivesswt/adaptivesswt.py`: lazo adaptativo (ITL/OTL, reparto proporcional o por umbral) y variantes por batches. Después del reparto, `_guard` agrega bins de guarda: cada banda vacía vecina (`i±1`, según el `occupied` calculado una sola vez) de una banda ocupada recibe una wavelet, que se le quita a la banda con más wavelets (`argmax`, primer índice en empates) solo si tiene más de una; K se conserva. El parámetro `guard` de `adaptive_sswt` y de las variantes por batches vale `None` por defecto (guarda en ITL, sin guarda en OTL); `True`/`False` la fuerzan.
 - `adaptivesswt/configuration.py`: `Configuration` (min_freq, max_freq, num_freqs, ts, wcf, wbw, wavelet_bounds, threshold, pad).
 - `scripts/mse_for_synthetic_signals.py`: tabla de MSE sobre 5 señales sintéticas (`docs/latex/`).
+- `scripts/reference_mse_table.py`: tablas de referencia `tests/data/mse_v0.4.json` (`cwt='pywt'`, `guard=False`) y `tests/data/mse_v0.5.json` (CWT analítica, guarda por defecto); `tests/test_reference_table.py` compara las dos a 1e-12. `mse_analytic_noguard.json` es informativa.
+- `scripts/cwt_parity_vectors.py` y `tests/data/cwt_v0.5.npz`: vectores de paridad de `analytic_cwt` para la fase 4 (`tests/test_cwt_parity.py`, 1e-12).
+- `scripts/release_figures.py`: figuras de `docs/img/v0.5/`. Documentación de la versión: `docs/changes_v0.5.md`, `docs/REPRODUCIBILITY.md`, `CHANGELOG.md`.
 
 ## Fases del plan
 
@@ -46,7 +50,7 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 
 1. **Congelar.** Unir `opencl` en `main` sin cambiar el algoritmo. Salida: tag `v0.4-pywt` con una tabla de MSE de referencia reproducible.
 2. **Ordenar el repo.** CI, tests analíticos (tono puro), tabla de MSE con tolerancias, casos límite (componentes fuera de la grilla o sobre el borde) y benchmark. Salida: CI en verde.
-3. **Algoritmo en Python.** CWT analítica en frecuencia (exacta, sin PyWavelets) y bins de guarda en el reparto de wavelets. Salida: tag `v0.5`, que pasa a ser la referencia de paridad.
+3. **Algoritmo en Python.** CWT analítica en frecuencia (exacta, sin PyWavelets) y bins de guarda en el reparto de wavelets. Salida: tag `v0.5`, que pasa a ser la referencia de paridad. **Cerrada** al mergear el PR de la 3c (3a CWT analítica, 3b bins de guarda, 3c referencia y release); el tag `v0.5` lo crea Edgardo.
 4. **Crate de la CWT en Rust.** Build con maturin y wheels en CI. Salida: paridad hasta 1e-12 con la v0.5.
 5. **Kernel en Rust.** Remapeo, dispersión y energía por bin. Salida: contrato del kernel fijado.
 6. **Motor de batches en Rust.** Hilos en lugar de `threading`. Salida: mismos resultados y benchmark.
@@ -54,8 +58,11 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 
 ## Problemas conocidos (no los arregles fuera de su fase)
 
-- Los tests `xfail(strict=True)` de `tests/test_analytic_tone.py` y `tests/test_edges.py` documentan lo que falla en la v0.4 (tono en `min_freq`/`max_freq`, componente perdida en ITL, `num_freqs=1`). El error de la CWT de PyWavelets y la entrada `float32` se arreglaron en la fase 3a (`adaptivesswt/cwt.py`, `cwt='analytic'` por defecto; `cwt='pywt'` conserva la v0.4). Cuando una fase lo arregle, el test pasa a XPASS y hay que sacar la marca en ese PR.
-- La Tabla 2 del paper (K=12) no se reproduce con el código actual; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL.
+- Los tests `xfail(strict=True)` documentan lo que falla en la v0.5: `test_tone_at_min_and_max_freq` (tono en `min_freq`/`max_freq`: los bordes de la grilla no llegan a esos límites), `test_one_frequency_not_empty` (`num_freqs=1`) y `test_dual_sine_itl_keeps_both_components`. Cuando una fase lo arregle, el test pasa a XPASS y hay que sacar la marca en ese PR.
+- En el seno doble con ITL el tono de 40 Hz se queda con 2,7 % de la energía (el de 30 Hz, 97,3 %), por los pesos `a^-3/2·Δa` de la agregación del SST en el borde de un hueco de la grilla (`getDeltaScales`; hallazgo del PR #7). Es el candidato a estudiar antes que el ancho de la guarda en Hz, que sigue siendo una decisión abierta (hoy la guarda se mide en bandas).
+- `reconstruct` devuelve el tono en cuadratura y con amplitud ≈0,89, porque `c_psi` es casi imaginario puro (0,24j). Medido en el PR #5 con las dos CWT; afecta la cola cuando `pad != 0`.
+- La entrada `float32` sigue fallando con `cwt='pywt'`: solo la CWT analítica promueve a `complex128`.
+- La Tabla 2 del paper (K=12) no se reproduce con el código de la v0.4; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL (verificado con la v0.4, no repetido con la v0.5, que cambia la CWT y agrega la guarda).
 - `__setBackend` guarda `backend.json` dentro del paquete instalado (escribe en site-packages). Propuesta pendiente, sin fase asignada.
 - La API pública no sigue PEP 8 (`maxIters`, `thrsh`, `adaptive_sswt_overlapAndAdd`). Renombrarla cambia la interfaz: propuesta pendiente, sin fase asignada.
 - El código no pasa las reglas de docstrings (`D`) de ruff.
