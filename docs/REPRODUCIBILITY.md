@@ -74,7 +74,8 @@ MPLBACKEND=Agg uv run pytest
   `guard=False`), the v0.5 files (`mse_v0.5.json`, `mse_table_v0.5.tex`: analytic
   CWT, default guard) and the informative `mse_analytic_noguard.*` (analytic CWT,
   `guard=False`). `tests/test_reference_table.py` regenerates v0.4 and v0.5 and
-  compares them with the JSON files at `atol=1e-12`; `tests/test_mse_bounds.py`
+  compares them with the JSON files at `atol=1e-12` (except the four
+  CPU-dependent v0.5 cells below); `tests/test_mse_bounds.py`
   keeps checking against v0.4.
 - `tests/data/cwt_v0.5.npz` (about 300 KiB) has inputs and outputs of
   `analytic_cwt` for a tone, a chirp and an impulse, with cmor1.5-1 and
@@ -83,7 +84,18 @@ MPLBACKEND=Agg uv run pytest
   The keys are described in `scripts/cwt_parity_vectors.py`.
 - `scripts/release_figures.py` writes the PNG files of `docs/img/v0.5/` used by
   `docs/changes_v0.5.md`.
-- The v0.5 tables were checked to be identical (to 1e-12, in practice bit for
-  bit) when regenerated for this release.
+- **v0.5 depends on the CPU in four cells.** `mse_v0.5.json` was generated on a
+  machine where NumPy did not use its AVX-512 code paths. On a CPU with AVX-512,
+  NumPy picks those paths at run time; the analytic CWT then differs by about
+  1e-15 relative, and the adaptive loop with guard bins turns that into a
+  different argmax in a few instants of the sine with ITL: `Sine / ASST-ITL-prop`
+  and `ASST-ITL-thrs` give 0.000208 instead of 0.000189, `B-ASST-ITL-prop`
+  0.000376 instead of 0.000360, `B-ASST-ITL-thrs` 0.000281 instead of 0.000271.
+  Every other cell, and all of v0.4, match to 1e-12. On an AVX-512 machine the
+  JSON is reproduced exactly with
+  `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512CD AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL"`.
+  `tests/test_reference_table.py` checks those four cells at `atol=1e-4` and the
+  rest at `atol=1e-12`; `make reference-table` reports a diff in them on such a
+  CPU. The CWT parity vectors (`cwt_v0.5.npz`) match at 1e-12 on every CI runner.
 
 See [Changes in v0.5](changes_v0.5.md).

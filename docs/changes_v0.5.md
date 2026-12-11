@@ -178,3 +178,7 @@ used more memory.
   the grid (`getDeltaScales`). `test_dual_sine_itl_keeps_both_components` is
   `xfail(strict=True)`.
 - The guard is measured in bands, not in Hz.
+- The v0.5 MSE table is reproduced to 1e-12 only on CPUs where NumPy does not
+  use its AVX-512 code paths. With AVX-512, four cells of the sine with ITL
+  differ by up to 2e-5 (see [Reproducibility](REPRODUCIBILITY.md)). The CWT
+  itself (parity vectors) matches to 1e-12 everywhere.
