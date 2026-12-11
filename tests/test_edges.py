@@ -154,3 +154,56 @@ def test_dual_sine_itl_keeps_both_components(method):
     _, share = dual_sine_case(itl=True, method=method)
     # Right behavior: both components keep a share of the energy.
     assert share[30] > 0.1 and share[40] > 0.1
+
+
+# Degenerate inputs ############################################################
+
+
+def test_zero_signal():
+    (st, cwt, freqs, wab, _), (asst, afreqs, awab, _) = run_both(np.zeros_like(T))
+    assert_finite(st, cwt, wab, asst, afreqs, awab)
+    assert not st.any() and not asst.any()
+
+
+@pytest.mark.parametrize('length', [16, 200], ids=['16-samples', '200-samples'])
+def test_short_signal(length):
+    # Shorter than the wavelet support at the lowest frequencies.
+    (st, cwt, freqs, wab, _), (asst, afreqs, awab, _) = run_both(tone(30.0, T[:length]))
+    assert st.shape == asst.shape == (16, length)
+    assert_finite(st, cwt, wab, asst, afreqs, awab)
+
+
+@pytest.mark.parametrize('num_freqs', [1, 2])
+def test_few_frequencies(num_freqs):
+    (st, cwt, freqs, wab, _), (asst, afreqs, awab, _) = run_both(tone(30.0), num_freqs)
+    assert st.shape == asst.shape == (num_freqs, len(T))
+    assert_finite(st, cwt, freqs, wab, asst, afreqs, awab)
+
+
+def test_two_frequencies_not_empty():
+    (st, *_), (asst, *_) = run_both(tone(30.0), num_freqs=2)
+    assert st.any() and asst.any()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason='With num_freqs=1 the bin borders collapse to one value (35 Hz for '
+    '20-50 Hz), so the SST has no bin for the energy and returns zeros',
+)
+def test_one_frequency_not_empty():
+    (st, *_), (asst, *_) = run_both(tone(30.0), num_freqs=1)
+    assert st.any() and asst.any()
+
+
+def test_integer_input():
+    signal = np.round(100 * tone(30.0)).astype(np.int64)
+    (st, *_), (asst, *_) = run_both(signal)
+    assert_finite(st, asst)
+    assert st.any() and asst.any()
+
+
+def test_float32_input():
+    signal = tone(30.0).astype(np.float32)
+    (st, *_), (asst, *_) = run_both(signal)
+    assert_finite(st, asst)
+    assert st.any() and asst.any()
