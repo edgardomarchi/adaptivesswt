@@ -28,9 +28,10 @@ test: ## Run the test suite
 ci: check test ## Run what the CI runs
 
 .PHONY: reference-table
-reference-table: ## Regenerate the reference MSE table (must not change)
+reference-table: ## Regenerate the reference MSE tables v0.4 and v0.5 (must not change)
 	uv run --locked $(EXTRAS) python scripts/reference_mse_table.py
-	git diff --exit-code tests/data/mse_v0.4.json docs/latex/mse_table_v0.4.tex
+	git diff --exit-code tests/data/mse_v0.4.json docs/latex/mse_table_v0.4.tex \
+		tests/data/mse_v0.5.json docs/latex/mse_table_v0.5.tex
 
 .PHONY: docs
 docs: ## Build the Sphinx documentation
