@@ -27,7 +27,8 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 
 ## Entorno de referencia
 
-- Python 3.12, dependencias según `poetry.lock` (numpy 1.26.4, PyWavelets 1.7.0, numba 0.60.0, scipy 1.14.1).
+- Python 3.12 (`.python-version`), dependencias según `uv.lock` (numpy 1.26.4, PyWavelets 1.7.0, numba 0.60.0, llvmlite 0.43.0, scipy 1.14.1), fijadas en `[tool.uv] constraint-dependencies` de `pyproject.toml`.
+- Entorno: `uv sync --locked --extra plot`. Tests: `MPLBACKEND=Agg uv run pytest`. Lint: `uv run ruff check .`. `make help` lista el resto.
 - Los resultados numéricos dependen de las versiones de numpy y PyWavelets: con numpy 2.x y PyWavelets 1.8 la tabla de MSE cambia. No actualices esas dependencias sin una tarea que lo pida.
 - Para correr scripts sin pantalla, usá `MPLBACKEND=Agg`.
 

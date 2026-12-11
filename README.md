@@ -9,18 +9,34 @@ real world applications.
 It relies on the [```PyWavelets```](https://github.com/PyWavelets/pywt) package.
 
 ## Requirements
-```python = ">=3.10,<3.13"```
-
-Package dependencies will be automatically installed by ```pip```.
+Python 3.10, 3.11 or 3.12. Package dependencies are installed automatically.
 
 ## Installation
-For now:
+From the `main` branch, with `pip`:
 
 ```
-$ pip install "adaptivesswt[plot,opencl] @ git+https://github.com/edgardomarchi/adaptivesswt.git@opencl"
+$ pip install "adaptivesswt[plot] @ git+https://github.com/edgardomarchi/adaptivesswt.git"
 ```
 
-The above example will install the package with OpenCL backend, `matplotib` (specified in the `plot` extra) from the `opencl` development branch.
+or with [uv](https://docs.astral.sh/uv/), in your own project:
+
+```
+$ uv add "adaptivesswt[plot] @ git+https://github.com/edgardomarchi/adaptivesswt.git"
+```
+
+Optional extras: `plot` (matplotlib), `opencl` (OpenCL backend), `pandas` and `soundfile` (used by some helpers and scripts).
+
+### Development
+The development environment is managed with uv and pinned in `uv.lock`:
+
+```
+$ git clone https://github.com/edgardomarchi/adaptivesswt.git
+$ cd adaptivesswt
+$ uv sync --extra plot
+$ MPLBACKEND=Agg uv run pytest
+```
+
+`make help` lists the other tasks (lint, docs, build). See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) for the reference environment.
 
 ## Usage
 After importing the module it is recommended to create a configuration object to simplify passing parameters, for example:

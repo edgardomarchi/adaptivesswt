@@ -3,6 +3,18 @@ This folder contains scripts aimed to facilitate usage of the package including 
 
 For now, some output images and tables are generated in the package [docs](../docs/) folder under ```img``` and ```latex``` respectively. This behaviour will be modified briefly in order to generate output products in the same directory from where the scripts are called. 
 
+### Running the scripts
+Run them from the repository root, inside the uv environment, with the `plot` extra:
+
+```
+$ uv sync --extra plot
+$ uv run python scripts/check_sswt_performance.py      # was `poetry run check_asst_perf`
+$ uv run python scripts/mse_for_synthetic_signals.py   # was `poetry run test_asst_mse`
+$ MPLBACKEND=Agg uv run python scripts/reference_mse_table.py
+```
+
+`scripts/sswt_test.py` and `scripts/adaptivesswt_test.py` run the same way (`uv run python scripts/<name>.py`). The old Poetry entries `test_sst` and `test_asst` pointed to `main()` functions that no longer exist in the package. `process_wav_example.py` also needs the `soundfile` extra (`uv sync --extra plot --extra soundfile`).
+
 So far, the scripts provided are:
 
 ### [```process_data_example.py```](process_data_example.py)
