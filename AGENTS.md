@@ -54,9 +54,7 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 
 ## Problemas conocidos (no los arregles fuera de su fase)
 
-- `import adaptivesswt` falla sin matplotlib, porque se importa en el nivel superior aunque es un extra opcional (fase 2).
-- El ejemplo del README desempaqueta 3 valores, pero `adaptive_sswt` devuelve 4 y usa kwargs que no existen (fase 2).
-- No hay tests: `pytest.ini` apunta a `--cov=sam`, que viene de la plantilla (fase 2).
-- La licencia es inconsistente: GPL en el README y MIT en `pyproject.toml` (fase 2, la decide Edgardo).
-- `setup.py` está obsoleto (fase 2).
 - La Tabla 2 del paper (K=12) no se reproduce con el código actual; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL.
+- `__setBackend` guarda `backend.json` dentro del paquete instalado (escribe en site-packages). Propuesta pendiente, sin fase asignada.
+- La API pública no sigue PEP 8 (`maxIters`, `thrsh`, `adaptive_sswt_overlapAndAdd`). Renombrarla cambia la interfaz: propuesta pendiente, sin fase asignada.
+- El código no está formateado con `ruff format` y no pasa las reglas de docstrings (`D`) de ruff. Formatearlo es un cambio aparte, sin cambios numéricos.
