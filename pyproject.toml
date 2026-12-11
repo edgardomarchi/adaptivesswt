@@ -4,6 +4,7 @@ version = "0.4.0"
 description = "A package to calculate an Adaptive Synchrosqueezing Transform"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Edgardo Marchi", email = "edgardo.marchi@gmail.com" }]
 keywords = ["Synchrosqueezing", "Wavelet", "Transform", "DSP"]
 classifiers = [

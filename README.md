@@ -71,7 +71,7 @@ The arguments are `maxIters` (iterations of the adaptive loop), `method` (`'prop
 Examples and helper scripts can be found in the [scripts folder](scripts/). Check [SCRIPTS.md](scripts/SCRIPTS.md) for more info.
 
 ## License
-```adaptivesswt``` is free and Open Source software released under GPL license.
+```adaptivesswt``` is free and Open Source software released under the [MIT license](LICENSE).
 
 ## Acknowledgment
 This work is product of a collaboration project between the **Communications Department** of the [_Instituto Nacional de Tecnología Industrial (INTI)_](http://www.inti.gob.ar) and the **Computational Simulation Center (CSC) for Technological Applications** of the [_Consejo Nacional de Investigaciones Científicas y Técnicas (CoNICET)_](http://www.conicet.gov.ar).
