@@ -29,6 +29,8 @@ jobs:
       - run: uv sync --locked --extra plot
       - run: uv pip list
       - run: uv run --locked --extra plot pytest
+      - name: Benchmark smoke run (times are not compared)
+        run: uv run --locked python benchmarks/run_benchmarks.py --repeat 1
 
   # Same lock on the other supported Python versions.
   matrix:
