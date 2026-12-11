@@ -27,7 +27,8 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 
 ## Entorno de referencia
 
-- Python 3.12, dependencias según `poetry.lock` (numpy 1.26.4, PyWavelets 1.7.0, numba 0.60.0, scipy 1.14.1).
+- Python 3.12 (`.python-version`), dependencias según `uv.lock` (numpy 1.26.4, PyWavelets 1.7.0, numba 0.60.0, llvmlite 0.43.0, scipy 1.14.1), fijadas en `[tool.uv] constraint-dependencies` de `pyproject.toml`.
+- Entorno: `uv sync --locked --extra plot`. Tests: `MPLBACKEND=Agg uv run pytest`. Lint: `uv run ruff check .`. `make help` lista el resto.
 - Los resultados numéricos dependen de las versiones de numpy y PyWavelets: con numpy 2.x y PyWavelets 1.8 la tabla de MSE cambia. No actualices esas dependencias sin una tarea que lo pida.
 - Para correr scripts sin pantalla, usá `MPLBACKEND=Agg`.
 
@@ -53,9 +54,8 @@ Cada fase tiene un criterio de salida verificable. El prompt de cada tarea dice 
 
 ## Problemas conocidos (no los arregles fuera de su fase)
 
-- `import adaptivesswt` falla sin matplotlib, porque se importa en el nivel superior aunque es un extra opcional (fase 2).
-- El ejemplo del README desempaqueta 3 valores, pero `adaptive_sswt` devuelve 4 y usa kwargs que no existen (fase 2).
-- No hay tests: `pytest.ini` apunta a `--cov=sam`, que viene de la plantilla (fase 2).
-- La licencia es inconsistente: GPL en el README y MIT en `pyproject.toml` (fase 2, la decide Edgardo).
-- `setup.py` está obsoleto (fase 2).
+- Los tests `xfail(strict=True)` de `tests/test_analytic_tone.py` y `tests/test_edges.py` documentan lo que falla en la v0.4 (error de la CWT de PyWavelets, tono en `min_freq`/`max_freq`, componente perdida en ITL, `num_freqs=1`, entrada `float32`). Cuando una fase lo arregle, el test pasa a XPASS y hay que sacar la marca en ese PR.
 - La Tabla 2 del paper (K=12) no se reproduce con el código actual; solo coincide la columna CWT. La tabla de `docs/latex/mse_table_signal.tex` (K=16) se reproduce en CWT, SST y las columnas ITL con `threshold=1/10`, pero no en las columnas OTL.
+- `__setBackend` guarda `backend.json` dentro del paquete instalado (escribe en site-packages). Propuesta pendiente, sin fase asignada.
+- La API pública no sigue PEP 8 (`maxIters`, `thrsh`, `adaptive_sswt_overlapAndAdd`). Renombrarla cambia la interfaz: propuesta pendiente, sin fase asignada.
+- El código no está formateado con `ruff format` y no pasa las reglas de docstrings (`D`) de ruff. Formatearlo es un cambio aparte, sin cambios numéricos.

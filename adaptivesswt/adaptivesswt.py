@@ -5,12 +5,12 @@ import queue
 import threading
 from typing import List, Tuple, Union
 
-import matplotlib.pyplot as plt
 import numpy as np
 import scipy.sparse.linalg as la
 
 from .sswt import sswt
 from .utils.freq_utils import getDeltaAndBorderFreqs, getScale
+from .utils.optional import import_optional
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +137,7 @@ def _calcNumWavelets(
     # Since 'spectrum' and 'freqs' are arguments, and 'numWavelets' is the return value
     # this can be done outside.
     if plotBands:
+        plt = import_optional('matplotlib.pyplot', 'plot')
         fig, axes = plt.subplots(2, 1, sharex=True)
         axes[0].plot(freqs, abs(spectrum)/abs(spectrum).max())
         axes[0].set_title('Signal spectrum')
@@ -369,7 +370,7 @@ def adaptive_sswt_slidingWindow(
     startDiscard = int(np.floor(padding / 2))
     endDiscard = int(np.ceil(padding / 2))
 
-    threads = _create_threads(
+    _create_threads(
         batchSize,
         startDiscard,
         endDiscard,

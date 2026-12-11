@@ -1,6 +1,6 @@
 # Minimal makefile for Sphinx documentation
 #
-RUN := poetry run
+RUN := uv run --locked --group docs
 
 # You can set these variables from the command line, and also
 # from the environment for the first two.

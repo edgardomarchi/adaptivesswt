@@ -8,8 +8,8 @@ from typing import Literal, Optional, Tuple, Union
 import numpy as np
 from pywt import (
     ContinuousWavelet,  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    integrate_wavelet,
 )
-from pywt import integrate_wavelet
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ class Configuration:
     >>> import adaptivesswt as asswt
     >>> config = asswt.Configuration(min_freq=1, max_freq=10, num_freqs= 20, ts=(1/40))
     >>> ...
-    >>> sst, freqs, tail = asswt.sswt(signal, **config.asdict())
+    >>> sst, cwt, freqs, wab, tail = asswt.sswt(signal, **config.asdict())
 
     """
 

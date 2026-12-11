@@ -5,7 +5,6 @@ import numpy as np
 
 from adaptivesswt.adaptivesswt import (
     adaptive_sswt,
-    adaptive_sswt_overlapAndAdd,
     adaptive_sswt_slidingWindow,
 )
 from adaptivesswt.configuration import Configuration

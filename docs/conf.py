@@ -12,6 +12,7 @@
 #
 import os
 import sys
+from importlib.metadata import version as _package_version
 
 sys.path.insert(0, os.path.abspath('..'))
 
@@ -19,11 +20,11 @@ sys.path.insert(0, os.path.abspath('..'))
 # -- Project information -----------------------------------------------------
 
 project = 'adaptivesswt'
-copyright = '2021, Edgardo Marchi'
+copyright = '2022, Edgardo Marchi'
 author = 'Edgardo Marchi'
 
-# The full version, including alpha/beta/rc tags
-release = '0.4.0'
+# The full version, including alpha/beta/rc tags, read from the installed package
+release = _package_version('adaptivesswt')
 
 
 # -- General configuration ---------------------------------------------------

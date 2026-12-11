@@ -2,14 +2,22 @@
 # -*- coding: utf-8 -*-
 from typing import List, Tuple
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.axes import Axes
-from mpl_toolkits.axes_grid1 import make_axes_locatable
 from pywt import (
     ContinuousWavelet,  # type: ignore # Pylance seems to fail finding ContinuousWavelet within pywt
+    integrate_wavelet,
 )
-from pywt import integrate_wavelet
+
+# This module only makes figures: it needs the "plot" extra (matplotlib).
+try:
+    import matplotlib.pyplot as plt
+    from matplotlib.axes import Axes
+    from mpl_toolkits.axes_grid1 import make_axes_locatable
+except ImportError as e:
+    raise ImportError(
+        "adaptivesswt.utils.plot_utils needs matplotlib, which is not installed. "
+        "Install it with: pip install 'adaptivesswt[plot]'"
+    ) from e
 
 
 def plot_cwt_filters(

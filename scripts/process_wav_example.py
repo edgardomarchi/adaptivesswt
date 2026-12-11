@@ -6,11 +6,8 @@ The script is intended to serve as an example for usage/configuration and evalua
 
 import argparse
 import logging
-import os
-import urllib.request as rq
 from os.path import abspath, dirname
 from pathlib import Path
-from zipfile import ZipFile
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -19,7 +16,7 @@ from adaptivesswt.configuration import Configuration
 from adaptivesswt.sswt import reconstruct
 from adaptivesswt.utils.freq_utils import calcScalesAndFreqs
 from adaptivesswt.utils.import_utils import wav2Data
-from adaptivesswt.utils.process_data import analyze, extractPhase, intDecimate
+from adaptivesswt.utils.process_data import analyze, extractPhase
 
 logging.basicConfig(format='%(levelname)s - %(asctime)s - %(name)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -114,17 +111,17 @@ ax.plot(time, -1 * data.ecg / abs(data.ecg).max(), label='ECG')
 ax.plot(
     time[:: int(data.fs / pcgFs)],
     sstSignalPCGSynth / abs(sstSignalPCGSynth)[200:-200].max(),
-    label=f'SST - Radar',
+    label='SST - Radar',
 )
 ax.plot(
     time[:: int(data.fs / pcgFs)],
     signalPCGSynth / abs(signalPCGSynth)[200:-200].max(),
-    label=f'ASST - Radar',
+    label='ASST - Radar',
 )
 ax.plot(
     time[:: int(data.fs / pcgFs)],
     signalPCGBSynth / abs(signalPCGBSynth[200:-200]).max(),
-    label=f'SST B-ADPT - Radar',
+    label='SST B-ADPT - Radar',
 )
 ax.legend()
 fig.suptitle('PCG')
@@ -199,12 +196,12 @@ ax.plot(time, -1 * data.ecg / abs(data.ecg).max(), label='ECG')
 ax.plot(
     time[:: int(data.fs / pulseFs)],
     signalPulseSynth / abs(signalPulseSynth).max(),
-    label=f'ASST - Radar',
+    label='ASST - Radar',
 )
 ax.plot(
     time[:: int(data.fs / pulseFs)],
     signalPulseBSynth / abs(signalPulseBSynth).max(),
-    label=f'SST B-ADPT - Radar',
+    label='SST B-ADPT - Radar',
 )
 ax.legend()
 fig.suptitle('Pulse')
@@ -276,9 +273,9 @@ fig, ax = plt.subplots(1, 1)
 ax.plot(
     time, -1 * data.resp / data.resp.max(), label='Respiration (thermal)'
 )  # Gets inverted due thermal method
-ax.plot(time[:: int(data.fs / respFs)], sstSignalRespSynth, label=f'SST- Radar')
-ax.plot(time[:: int(data.fs / respFs)], signalRespSynth, label=f'ASST - Radar')
-ax.plot(time[:: int(data.fs / respFs)], signalRespBSynth, label=f'SST B-ADPT - Radar')
+ax.plot(time[:: int(data.fs / respFs)], sstSignalRespSynth, label='SST- Radar')
+ax.plot(time[:: int(data.fs / respFs)], signalRespSynth, label='ASST - Radar')
+ax.plot(time[:: int(data.fs / respFs)], signalRespBSynth, label='SST B-ADPT - Radar')
 ax.legend()
 fig.suptitle('Respiration')
 

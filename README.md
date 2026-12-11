@@ -9,34 +9,69 @@ real world applications.
 It relies on the [```PyWavelets```](https://github.com/PyWavelets/pywt) package.
 
 ## Requirements
-```python = ">=3.10,<3.13"```
-
-Package dependencies will be automatically installed by ```pip```.
+Python 3.10, 3.11 or 3.12. Package dependencies are installed automatically.
 
 ## Installation
-For now:
+From the `main` branch, with `pip`:
 
 ```
-$ pip install "adaptivesswt[plot,opencl] @ git+https://github.com/edgardomarchi/adaptivesswt.git@opencl"
+$ pip install "adaptivesswt[plot] @ git+https://github.com/edgardomarchi/adaptivesswt.git"
 ```
 
-The above example will install the package with OpenCL backend, `matplotib` (specified in the `plot` extra) from the `opencl` development branch.
+or with [uv](https://docs.astral.sh/uv/), in your own project:
+
+```
+$ uv add "adaptivesswt[plot] @ git+https://github.com/edgardomarchi/adaptivesswt.git"
+```
+
+Optional extras: `plot` (matplotlib), `opencl` (OpenCL backend), `pandas` and `soundfile` (used by some helpers and scripts).
+
+### Development
+The development environment is managed with uv and pinned in `uv.lock`:
+
+```
+$ git clone https://github.com/edgardomarchi/adaptivesswt.git
+$ cd adaptivesswt
+$ uv sync --extra plot
+$ MPLBACKEND=Agg uv run pytest
+```
+
+`make help` lists the other tasks (lint, docs, build). See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) for the reference environment.
 
 ## Usage
-After importing the module it is recommended to create a configuration object to simplify passing parameters, for example:
+After importing the module it is recommended to create a configuration object to simplify passing parameters. For example, a 12 Hz tone sampled at 200 Hz and analyzed with 16 frequencies between 5 and 30 Hz:
 
 ```python
->>> import adaptivesswt
 >>> import numpy as np
->>> signal = np.random.rand(2048)
->>> config = adaptivesswt.Configuration(min_freq=0.1, max_freq=10, num_freqs=20)
->>> sst, freqs, tail = adaptivesswt.adaptive_sswt(signal, batch_iters=10, method='proportional', thrsh=1/10, otl=False, **config.asdict())
+>>> import adaptivesswt
+>>> fs = 200.0
+>>> t = np.arange(0, 4, 1 / fs)
+>>> signal = np.cos(2 * np.pi * 12 * t)
+>>> config = adaptivesswt.Configuration(min_freq=5, max_freq=30, num_freqs=16, ts=1 / fs)
+>>> sst, freqs, wab, tail = adaptivesswt.adaptive_sswt(
+...     signal, maxIters=2, method='proportional', thrsh=1 / 10, itl=True, **config.asdict()
+... )
+>>> sst.shape
+(16, 800)
+>>> round(float(freqs[np.abs(sst[:, 400]).argmax()]), 1)
+12.0
+
 ```
+
+`adaptive_sswt` returns four values:
+
+- `sst`: the adaptive synchrosqueezing transform, a complex matrix with one row per analysis frequency and one column per sample.
+- `freqs`: the analysis frequencies after adaptation, in Hz. The adaptive loop moves them towards the frequencies where the signal has energy.
+- `wab`: the frequency remapping matrix, that is, the instantaneous frequency estimated at each analysis frequency and sample, used to move the CWT coefficients.
+- `tail`: the reconstructed signal tail produced by the padding (`config.pad`), used to join consecutive batches. It is empty when `pad` is 0.
+
+The arguments are `maxIters` (iterations of the adaptive loop), `method` (`'proportional'` or `'threshold'` reallocation of frequencies), `thrsh` (detection level of the `'threshold'` method) and `itl` (`True` to use the SST in the loop, `False` to use the CWT). Any other keyword is passed to `adaptivesswt.sswt`.
+
 ## Examples
 Examples and helper scripts can be found in the [scripts folder](scripts/). Check [SCRIPTS.md](scripts/SCRIPTS.md) for more info.
 
 ## License
-```adaptivesswt``` is free and Open Source software released under GPL license.
+```adaptivesswt``` is free and Open Source software released under the [MIT license](LICENSE).
 
 ## Acknowledgment
 This work is product of a collaboration project between the **Communications Department** of the [_Instituto Nacional de Tecnología Industrial (INTI)_](http://www.inti.gob.ar) and the **Computational Simulation Center (CSC) for Technological Applications** of the [_Consejo Nacional de Investigaciones Científicas y Técnicas (CoNICET)_](http://www.conicet.gov.ar).
