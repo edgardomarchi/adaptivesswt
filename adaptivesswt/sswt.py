@@ -14,7 +14,6 @@ from .utils.freq_utils import (
     getDeltaAndBorderFreqs,
     getDeltaScales,
 )
-from .utils.plot_utils import plot_cwt_filters
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +112,9 @@ def sswt(signal: np.ndarray,
 
     #### CWT ####
     if plot_filters:
+        # plot_utils needs matplotlib (the "plot" extra): import it only here.
+        from .utils.plot_utils import plot_cwt_filters
+
         plot_cwt_filters(wav, scales, ts, signal)
     cwt, freqs = pywt.cwt(signal, scales, wav, sampling_period=ts, method='fft')
     if backendConfig['backend'] == 'numba':
