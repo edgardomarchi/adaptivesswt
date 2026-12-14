@@ -13,3 +13,4 @@ crate-type = ["cdylib"]
 [dependencies]
 fdcwt = { path = "../fdcwt" }
 pyo3 = "0.30.1"
+numpy = "0.30.0"
