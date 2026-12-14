@@ -21,6 +21,14 @@ pub fn fftfreq(n: usize) -> Vec<f64> {
     positive.chain(negative).map(|k| k * val).collect()
 }
 
+/// Frequency response of the Morlet wavelet dilated by `scale` (in samples)
+/// at the normalized DFT frequencies `nu`: `morlet_psi_hat(scale * nu[k], ..)`.
+pub fn morlet_filter(nu: &[f64], scale: f64, time_spread: f64, center_freq: f64) -> Vec<f64> {
+    nu.iter()
+        .map(|&f| morlet_psi_hat(f * scale, time_spread, center_freq))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,5 +74,16 @@ mod tests {
             fftfreq(7),
             vec![0.0, v7, 2.0 * v7, 3.0 * v7, -3.0 * v7, -2.0 * v7, -v7]
         );
+    }
+
+    #[test]
+    fn filter_peaks_at_the_wavelet_center() {
+        // scale * nu = 8 * (8 / 64) = 1 = C exactly at bin 8.
+        let nu = fftfreq(64);
+        let h = morlet_filter(&nu, 8.0, 1.5, 1.0);
+        assert_eq!(h.len(), nu.len());
+        assert_eq!(h[8], 1.0);
+        let leak = morlet_psi_hat(0.0, 1.5, 1.0); // exp(-pi^2 B C^2) ~ 3.7e-7
+        assert!(h[32..].iter().all(|&x| x < leak)); // negative bins
     }
 }
