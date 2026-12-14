@@ -9,7 +9,7 @@ real world applications.
 Since v0.5 the CWT is computed analytically in the frequency domain (`adaptivesswt.cwt.analytic_cwt`, exact for the complex Morlet wavelet); the [```PyWavelets```](https://github.com/PyWavelets/pywt) package is still used to define the wavelet and for the legacy `cwt='pywt'` path. See [Changes in v0.5](docs/changes_v0.5.md).
 
 ## Requirements
-Python 3.10, 3.11 or 3.12. Package dependencies are installed automatically.
+Python 3.11 or 3.12. Package dependencies are installed automatically.
 
 ## Installation
 From the `main` branch, with `pip`:
