@@ -11,6 +11,16 @@ pub fn morlet_psi_hat(f: f64, time_spread: f64, center_freq: f64) -> f64 {
     arg.exp()
 }
 
+/// Sample frequencies of an `n`-point DFT, in cycles per sample. Same values
+/// as `numpy.fft.fftfreq(n)`
+pub fn fftfreq(n: usize) -> Vec<f64> {
+    let val = 1.0 / n as f64;
+    let half = (n / 2) as isize;
+    let positive = (0..n.div_ceil(2) as isize).map(|k| k as f64);
+    let negative = (-half..0).map(|k| k as f64);
+    positive.chain(negative).map(|k| k * val).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,5 +43,28 @@ mod tests {
         let f = c + 1.0 / (PI * b.sqrt());
         let err = (morlet_psi_hat(f, b, c) - (-1.0_f64).exp()).abs();
         assert!(err < (40.0 * f64::EPSILON), "error = {err:e}");
+    }
+
+    #[test]
+    fn fftfreq_matches_numpy() {
+        let v8 = 1.0 / 8.0;
+        assert_eq!(
+            fftfreq(8),
+            vec![
+                0.0,
+                v8,
+                2.0 * v8,
+                3.0 * v8,
+                -4.0 * v8,
+                -3.0 * v8,
+                -2.0 * v8,
+                -v8
+            ]
+        );
+        let v7 = 1.0 / 7.0;
+        assert_eq!(
+            fftfreq(7),
+            vec![0.0, v7, 2.0 * v7, 3.0 * v7, -3.0 * v7, -2.0 * v7, -v7]
+        );
     }
 }
