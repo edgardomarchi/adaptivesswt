@@ -49,14 +49,24 @@ docs = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.11,<0.12"]
-build-backend = "uv_build"
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
 
-[tool.uv.build-backend]
-# The package lives at the repository root, not under src/.
-module-root = ""
+[tool.maturin]
+manifest-path = "crates/asst-py/Cargo.toml"
+module-name = "adaptivesswt._core"
+
 
 [tool.uv]
+# Rebuild the Rust extension when its sources change.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "crates/**/*.toml" },
+    { file = "crates/**/*.rs" },
+]
+
 # Numerical reference stack of the v0.4-pywt tag (the versions that were in
 # poetry.lock). tests/data/mse_v0.4.json depends on them: changing any of these
 # versions changes the reference MSE table.
