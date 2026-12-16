@@ -29,6 +29,24 @@ pub fn morlet_filter(nu: &[f64], scale: f64, time_spread: f64, center_freq: f64)
         .collect()
 }
 
+/// Smallest `m >= target` whose only prime factors are 2, 3, 5, 7 and 11.
+/// Same as `scipy.fft.next_fast_len(target)` for complex transforms.
+pub fn next_fast_len(target: usize) -> usize {
+    (target.max(1)..)
+        .find(|&m| is_fast_len(m))
+        .expect("a power of 2 >= target always exist")
+}
+
+fn is_fast_len(m: usize) -> bool {
+    let mut x = m;
+    for p in [2, 3, 5, 7, 11] {
+        while x % p == 0 {
+            x /= p;
+        }
+    }
+    x == 1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,5 +103,26 @@ mod tests {
         assert_eq!(h[8], 1.0);
         let leak = morlet_psi_hat(0.0, 1.5, 1.0); // exp(-pi^2 B C^2) ~ 3.7e-7
         assert!(h[32..].iter().all(|&x| x < leak)); // negative bins
+    }
+
+    #[test]
+    fn next_fast_len_matches_scipy() {
+        let cases = [
+            (1, 1),
+            (11, 11),
+            (13, 14),
+            (17, 18),
+            (23, 24),
+            (97, 98),
+            (121, 121),
+            (1000, 1000),
+            (1001, 1008),
+            (4097, 4116),
+            (10007, 10080),
+        ];
+        for (target, expected) in cases {
+            assert_eq!(next_fast_len(target), expected, "target = {target}");
+        }
+        assert_eq!(next_fast_len(0), 1);
     }
 }
