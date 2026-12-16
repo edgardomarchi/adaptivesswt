@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- `sswt` uses the Rust CWT by default; `cwt='analytic_numpy'` keeps the NumPy
+  implementation (`analytic_cwt`). `cwt='pywt'` is unchanged.
+
+### Added
+- `adaptivesswt.cwt.rust_cwt`, with the signature of `analytic_cwt`.
+
 ## 0.5.0
 
 Phase 3 of the rewrite plan: the algorithm changes, the language does not. This
