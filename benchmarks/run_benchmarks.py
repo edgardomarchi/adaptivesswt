@@ -22,6 +22,7 @@ import numpy as np
 import pywt
 
 import adaptivesswt
+from adaptivesswt import _core
 from adaptivesswt.cwt import analytic_cwt
 
 FS = 2000.0
@@ -88,6 +89,13 @@ def main() -> None:
                 config['wcf'],
                 1 / FS,
                 config['wavelet_bounds'],
+            ),
+            '_core.cwt (Rust)': lambda: _core.cwt(
+                signal.astype(np.complex128),
+                scales,
+                config['wbw'],
+                config['wcf'],
+                tuple(config['wavelet_bounds']),
             ),
             'sswt (analytic)': lambda: adaptivesswt.sswt(signal, **config),
             'sswt (pywt)': lambda: adaptivesswt.sswt(
