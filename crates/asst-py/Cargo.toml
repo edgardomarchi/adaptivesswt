@@ -1,0 +1,16 @@
+[package]
+name = "asst-py"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+fdcwt = { path = "../fdcwt" }
+pyo3 = "0.30.1"
+numpy = "0.30.0"
