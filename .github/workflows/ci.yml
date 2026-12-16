@@ -63,3 +63,12 @@ jobs:
         run: |
           if uv run --locked python -c "import matplotlib" 2>/dev/null; then exit 1; fi
       - run: uv run --locked pytest tests/test_import.py tests/test_readme.py
+
+  # Rust crates: format, lints (warnings are errors) and unit tests.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked -p fdcwt

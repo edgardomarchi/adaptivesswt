@@ -42,6 +42,7 @@ El paquete se reescribe por fases: primero se corrige la base numérica en Pytho
 - `scripts/mse_for_synthetic_signals.py`: tabla de MSE sobre 5 señales sintéticas (`docs/latex/`).
 - `scripts/reference_mse_table.py`: tablas de referencia `tests/data/mse_v0.4.json` (`cwt='pywt'`, `guard=False`) y `tests/data/mse_v0.5.json` (CWT analítica, guarda por defecto); `tests/test_reference_table.py` compara las dos a 1e-12. `mse_analytic_noguard.json` es informativa.
 - `scripts/cwt_parity_vectors.py` y `tests/data/cwt_v0.5.npz`: vectores de paridad de `analytic_cwt` para la fase 4 (`tests/test_cwt_parity.py`, 1e-12).
+- `crates/fdcwt/`: CWT analítica en Rust (crate independiente, publicable, sin PyO3). `crates/asst-py/`: binding PyO3 que se compila como `adaptivesswt._core` (backend maturin, ver `[tool.maturin]`); stubs en `adaptivesswt/_core.pyi`. `tests/test_rust_cwt.py` compara `_core.cwt` con `cwt_v0.5.npz` a 1e-12. Rust: `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p fdcwt`; toolchain fijado en `rust-toolchain.toml`.
 - `scripts/release_figures.py`: figuras de `docs/img/v0.5/`. Documentación de la versión: `docs/changes_v0.5.md`, `docs/REPRODUCIBILITY.md`, `CHANGELOG.md`.
 
 ## Fases del plan
