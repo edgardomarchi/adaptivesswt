@@ -1,0 +1,129 @@
+# Build wheels for the supported platforms (phase 4 exit criterion).
+# Started from `maturin generate-ci github` (maturin 1.16.0) and trimmed:
+# no publishing yet, only the platforms the project targets.
+name: Wheels
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # aarch64: ARM servers and SoCs; armv7: Zynq-7000.
+        target: [x86_64, aarch64, armv7]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --out dist --find-interpreter
+          manylinux: auto
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-linux-${{ matrix.target }}
+          path: dist
+
+  macos:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: macos-15-intel
+            target: x86_64
+          - runner: macos-latest
+            target: aarch64
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.11
+            3.12
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          args: --release --out dist --find-interpreter
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-macos-${{ matrix.platform.target }}
+          path: dist
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.11
+            3.12
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x64
+          args: --release --out dist --find-interpreter
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-windows-x64
+          path: dist
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-sdist
+          path: dist
+
+  # Install a built wheel (not the source tree) and check CWT parity with v0.5.
+  smoke-test:
+    needs: linux
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: wheels-linux-x86_64
+          path: dist
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+      - name: Install the cp312 wheel in a clean venv
+        run: |
+          uv venv /tmp/venv --python 3.12
+          uv pip install --python /tmp/venv/bin/python dist/*-cp312-*.whl
+      - name: Parity with tests/data/cwt_v0.5.npz
+        working-directory: /tmp
+        run: |
+          /tmp/venv/bin/python - <<'PY'
+          import numpy as np
+          from adaptivesswt import _core
+          f = np.load('${{ github.workspace }}/tests/data/cwt_v0.5.npz')
+          worst = 0.0
+          for wavelet in ('cmor1.5-1', 'cmor30-1'):
+              scales = f[f'{wavelet}_scales']
+              wbw, wcf, _ts, lower, upper = f[f'{wavelet}_params']
+              for signal in ('tone', 'chirp', 'impulse'):
+                  x = f[f'{wavelet}_{signal}_signal'].astype(np.complex128)
+                  w = _core.cwt(x, scales, wbw, wcf, (lower, upper))
+                  worst = max(worst, np.abs(w - f[f'{wavelet}_{signal}_cwt']).max())
+          print(f'max |difference| = {worst:.2e}')
+          assert worst < 1e-12
+          PY
