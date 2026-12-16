@@ -46,7 +46,9 @@ W(a, n) = sqrt(a) * IFFT{ X(nu) * psi_hat(a * nu) }(n)
   exp(j 2 pi f0 n Ts)` exactly away from the edges: no delay.
 - **Frequencies** are `C / (a Ts)`, exact.
 - `float32`, integer and complex inputs are promoted to `complex128`.
-- `sswt(..., cwt='analytic')` is the default. `cwt='pywt'` keeps the v0.4 path
+- `sswt(..., cwt='analytic')` is the default and, after v0.5, runs the Rust
+  CWT; `cwt='analytic_numpy'` runs the NumPy `analytic_cwt` (the code that made
+  the v0.5 tables). `cwt='pywt'` keeps the v0.4 path
   (the frozen v0.4 reference). `float32` input fails with `cwt='pywt'`.
 
 The implementation is `adaptivesswt/cwt.py` (`analytic_cwt`); it does not depend

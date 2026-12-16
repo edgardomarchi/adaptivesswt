@@ -8,7 +8,7 @@ import numpy as np
 import pywt
 
 from . import __backendConfig, __setBackend
-from .cwt import analytic_cwt
+from .cwt import analytic_cwt, rust_cwt
 from .utils.freq_utils import (
     calcFilterLength,
     calcScalesAndFreqs,
@@ -62,7 +62,7 @@ def sswt(
     num_processes: int = cpu_count(),
     plot_filters: bool = False,
     c_psi: Optional[complex] = None,
-    cwt: Literal['analytic', 'pywt'] = 'analytic',
+    cwt: Literal['analytic', 'analytic_numpy', 'pywt'] = 'analytic',
     **kwargs,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Calculates the Synchrosqueezed Wavelet Transform.
@@ -94,9 +94,11 @@ def sswt(
         Wavelet filters spectrum is ploted if True (affects performance), by default False
     c_psi: complex, optional
         Reconstruction coeficient. Needed if pad is different from 0.
-    cwt : {'analytic', 'pywt'}, optional
+    cwt : {'analytic', 'analytic_numpy', 'pywt'}, optional
         CWT implementation. 'analytic' (default) is the exact frequency-domain
-        CWT of `adaptivesswt.cwt.analytic_cwt`; its B and C are
+        CWT computed by the Rust extension (`adaptivesswt.cwt.rust_cwt`);
+        'analytic_numpy' is the same CWT in NumPy (`adaptivesswt.cwt.analytic_cwt`,
+        the reference implementation). Their B and C are
         `wav.bandwidth_frequency` and `wav.center_frequency`, the same wavelet
         that sets the scales and `c_psi`. 'pywt' is `pywt.cwt` (v0.4 behavior).
 
@@ -138,8 +140,9 @@ def sswt(
 
         plot_cwt_filters(wav, scales, ts, signal)
     match cwt_kind:
-        case 'analytic':
-            coefs, freqs = analytic_cwt(
+        case 'analytic' | 'analytic_numpy':
+            cwt_fn = rust_cwt if cwt_kind == 'analytic' else analytic_cwt
+            coefs, freqs = cwt_fn(
                 signal,
                 scales,
                 wav.bandwidth_frequency,
@@ -152,7 +155,12 @@ def sswt(
                 signal, scales, wav, sampling_period=ts, method='fft'
             )
         case _:
-            raise ValueError(f"cwt must be 'analytic' or 'pywt', not {cwt_kind!r}")
+            raise ValueError(
+                (
+                    "cwt must be 'analytic', 'analytic_numpy' or 'pywt', "
+                    f'not {cwt_kind!r}'
+                )
+            )
     if backendConfig['backend'] == 'numba':
         set_num_threads(num_processes)  # type: ignore  # set_num_threads is imported only if numba is used
 

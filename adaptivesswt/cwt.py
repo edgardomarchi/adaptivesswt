@@ -10,6 +10,8 @@ from typing import Tuple
 import numpy as np
 from scipy.fft import fft, fftfreq, ifft, next_fast_len
 
+from . import _core
+
 
 def analytic_cwt(
     signal: np.ndarray,
@@ -70,3 +72,25 @@ def analytic_cwt(
         psi_hat = np.exp(-(pi**2) * wbw * (a * nu - wcf) ** 2)
         out[k] = sqrt(a) * ifft(spectrum * psi_hat)[:n]
     return out, wcf / (scales * ts)
+
+
+def rust_cwt(
+    signal: np.ndarray,
+    scales: np.ndarray,
+    wbw: float,
+    wcf: float,
+    ts: float = 1,
+    bounds: Tuple[float, float] = (-6, 6),
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Same as `analytic_cwt`, computed by the Rust extension.
+
+    The inputs are converted as in `analytic_cwt` (integer, ``float32`` and
+    complex signals are promoted to ``complex128``) and made contiguous, which
+    ``adaptivesswt._core.cwt`` requires.
+    """
+    x = np.ascontiguousarray(np.asarray(signal), dtype=np.complex128)
+    scales = np.ascontiguousarray(np.atleast_1d(scales), dtype=np.float64)
+    coefs = _core.cwt(
+        x, scales, float(wbw), float(wcf), (float(bounds[0]), float(bounds[1]))
+    )
+    return coefs, wcf / (scales * ts)

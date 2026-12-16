@@ -97,7 +97,10 @@ def main() -> None:
                 config['wcf'],
                 tuple(config['wavelet_bounds']),
             ),
-            'sswt (analytic)': lambda: adaptivesswt.sswt(signal, **config),
+            'sswt (analytic, Rust CWT)': lambda: adaptivesswt.sswt(signal, **config),
+            'sswt (analytic, NumPy CWT)': lambda: adaptivesswt.sswt(
+                signal, **{**config, 'cwt': 'analytic_numpy'}
+            ),
             'sswt (pywt)': lambda: adaptivesswt.sswt(
                 signal, **{**config, 'cwt': 'pywt'}
             ),

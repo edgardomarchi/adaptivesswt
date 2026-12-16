@@ -130,11 +130,11 @@ def main():
     print(to_latex(results))
     # v0.5 reference: analytic CWT with the default guard (guard bins in ITL,
     # none in OTL). Then the same without any guard (phase 3a behavior).
-    analytic = compute_table('analytic')
+    analytic = compute_table('analytic_numpy')
     V05_JSON_PATH.write_text(json.dumps(analytic, indent=2) + '\n')
     V05_TEX_PATH.write_text(to_latex(analytic))
     print(to_latex(analytic))
-    no_guard = compute_table('analytic', guard=False)
+    no_guard = compute_table('analytic_numpy', guard=False)
     NO_GUARD_JSON_PATH.write_text(json.dumps(no_guard, indent=2) + '\n')
     NO_GUARD_TEX_PATH.write_text(to_latex(no_guard))
     print(to_latex(no_guard))

@@ -55,7 +55,13 @@ on Python 3.12 while rewriting asserts. It does not affect any result.
 
 v0.5 is the parity reference for phase 4 (Rust crate of the CWT, parity to 1e-12).
 It uses the same environment as v0.4 (`uv.lock`). Differences with v0.4:
-`cwt='analytic'` and the default guard bins (guard in ITL, none in OTL).
+the analytic CWT and the default guard bins (guard in ITL, none in OTL).
+`mse_v0.5.json` and `mse_analytic_noguard.json` are generated with
+`cwt='analytic_numpy'` (the NumPy implementation). Since `cwt='analytic'` means
+the Rust CWT, `tests/test_reference_table.py` also compares the table computed
+with it (`v0.5-rust`): same 1e-12 except the four Sine ITL cells below, at
+`atol=5e-4` (the Rust CWT differs from NumPy by ~1e-15 relative, and up to
+9.87e-5 in those cells with the NumPy AVX-512 paths off).
 
 ```
 uv sync --locked --extra plot
