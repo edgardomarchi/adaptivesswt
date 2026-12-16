@@ -7,3 +7,5 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+num-complex = "0.4.6"
+rustfft = "6.4.1"

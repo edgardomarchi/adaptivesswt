@@ -1,3 +1,5 @@
+use num_complex::Complex64;
+use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
 /// Fourier transform of the complex Morlet mother wavelet `cmorB-C`:
@@ -45,6 +47,51 @@ fn is_fast_len(m: usize) -> bool {
         }
     }
     x == 1
+}
+
+/// Analytic CWT with the complex Morlet wavelet `cmorB-C`, computed in the
+/// frequency domain. Returns `scales.len() * signal.len()` values, row-major
+/// (one row per scale). `bounds` is the wavelet support, used only to size
+/// the zero padding.
+pub fn cwt(
+    signal: &[Complex64],
+    scales: &[f64],
+    time_spread: f64,
+    center_freq: f64,
+    bounds: (f64, f64),
+) -> Vec<Complex64> {
+    let n = signal.len();
+    let a_max = scales.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let reach = bounds
+        .0
+        .abs()
+        .max(bounds.1.abs())
+        .max(5.3 * time_spread.sqrt());
+    let len: usize = next_fast_len(n + (a_max * reach).ceil() as usize); // (1) padded length
+
+    let mut planner = FftPlanner::new();
+    let fft = planner.plan_fft_forward(len);
+    let ifft = planner.plan_fft_inverse(len);
+
+    // Zero-padded signal, transformed in place.
+    let mut spectrum = vec![Complex64::new(0.0, 0.0); len];
+    spectrum[..n].copy_from_slice(signal);
+    fft.process(&mut spectrum);
+
+    let nu = fftfreq(len);
+    let mut out = Vec::with_capacity(scales.len() * n);
+    let mut buf = vec![Complex64::new(0.0, 0.0); len];
+    for &a in scales {
+        let h = morlet_filter(&nu, a, time_spread, center_freq);
+        for ((b, &x), &hk) in buf.iter_mut().zip(&spectrum).zip(&h) {
+            *b = x * hk;
+        }
+        ifft.process(&mut buf);
+        // rustfft does not normalize: divide by len here (scipy's ifft does it).
+        let norm = a.sqrt() / len as f64;
+        out.extend(buf[..n].iter().map(|&z| z * norm));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -124,5 +171,18 @@ mod tests {
             assert_eq!(next_fast_len(target), expected, "target = {target}");
         }
         assert_eq!(next_fast_len(0), 1);
+    }
+
+    #[test]
+    fn tone_at_the_wavelet_center_frequency() {
+        let (n, a) = (256, 8.0_f64);
+        let f0 = 1.0 / a; // cycles/sample: a * f0 = C = 1
+        let x: Vec<Complex64> = (0..n)
+            .map(|k| Complex64::from_polar(1.0, 2.0 * PI * f0 * k as f64))
+            .collect();
+        let w = cwt(&x, &[a], 1.5, 1.0, (-6.0, 6.0));
+        let expected = x[n / 2] * a.sqrt();
+        let err = (w[n / 2] - expected).norm();
+        assert!(err < 1e-12, "error = {err:e}");
     }
 }
